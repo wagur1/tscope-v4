@@ -1,4 +1,5 @@
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -51,6 +52,37 @@ KITTI_TYPE_TO_COCO91: Dict[str, int] = {
     "Van": 3,
     "Truck": 8,
     "Tram": 7,
+}
+
+# Disjoint official KITTI-MOTS CVPR 2019 Train vs Val sequences (0% sequence overlap)
+KITTI_TRAIN_SEQS: Tuple[str, ...] = (
+    "0000", "0001", "0003", "0004", "0005", "0009",
+    "0011", "0012", "0015", "0017", "0019", "0020",
+)
+KITTI_VAL_SEQS: Tuple[str, ...] = (
+    "0002", "0006", "0007", "0008", "0010", "0013", "0014", "0016", "0018",
+)
+
+# VisDrone2019-VID categories -> Torchvision COCO 1-based category IDs
+VISDRONE_CAT_TO_COCO91: Dict[int, int] = {
+    1: 1,   # pedestrian -> person
+    2: 1,   # people -> person
+    3: 2,   # bicycle -> bicycle
+    4: 3,   # car -> car
+    5: 3,   # van -> car
+    6: 8,   # truck -> truck
+    7: 2,   # tricycle -> bicycle (nearest 2/3-wheeler in COCO)
+    8: 2,   # awning-tricycle -> bicycle
+    9: 6,   # bus -> bus
+    10: 4,  # motor -> motorcycle
+}
+
+# UA-DETRAC vehicle_type -> Torchvision COCO 1-based category IDs
+UA_DETRAC_TYPE_TO_COCO91: Dict[str, int] = {
+    "car": 3,
+    "van": 3,
+    "bus": 6,
+    "others": 8,
 }
 
 
@@ -200,6 +232,242 @@ def parse_yolo_label_file(
     ]
 
 
+def parse_visdrone_vid_gt_file(
+    gt_path: Path,
+) -> Tuple[
+    Dict[int, List[Tuple[float, float, float, float, int, int]]],
+    Dict[int, List[Tuple[float, float, float, float]]],
+]:
+    """
+    Parses VisDrone2019-VID annotation file:
+      `<frame_index>,<target_id>,<bbox_left>,<bbox_top>,<bbox_width>,<bbox_height>,<score>,<object_category>,<truncation>,<occlusion>`
+    Categories 0 (ignored) and 11 (others) or `score == 0` go to `ignore_boxes`;
+    valid object categories map via `VISDRONE_CAT_TO_COCO91`.
+    """
+    active_records: Dict[int, List[Tuple[float, float, float, float, int, int]]] = {}
+    ignore_boxes: Dict[int, List[Tuple[float, float, float, float]]] = {}
+    if not gt_path.exists():
+        return active_records, ignore_boxes
+
+    with open(gt_path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.strip().split(",")
+            if len(parts) < 8:
+                continue
+            frame_id = int(float(parts[0]))
+            track_id = int(float(parts[1]))
+            x, y, w, h = float(parts[2]), float(parts[3]), float(parts[4]), float(parts[5])
+            if w <= 1.0 or h <= 1.0:
+                continue
+            score = int(float(parts[6]))
+            cat = int(float(parts[7]))
+            if score == 0 or cat in (0, 11):
+                ignore_boxes.setdefault(frame_id, []).append((x, y, x + w, y + h))
+            elif cat in VISDRONE_CAT_TO_COCO91:
+                coco_cls = VISDRONE_CAT_TO_COCO91[cat]
+                active_records.setdefault(frame_id, []).append(
+                    (x, y, x + w, y + h, max(1, track_id), coco_cls)
+                )
+    return active_records, ignore_boxes
+
+
+def parse_ua_detrac_xml_file(
+    xml_path: Path,
+) -> Tuple[
+    Dict[int, List[Tuple[float, float, float, float, int, int]]],
+    List[Tuple[float, float, float, float]],
+]:
+    """
+    Parses UA-DETRAC XML annotation `<seq>.xml` into:
+      - `active_records`: `{frame_num: [(x1, y1, x2, y2, track_id, coco_cls), ...]}` (1-based `frame_num`)
+      - `static_ignore_boxes`: list of scene `<ignored_region>` XYXY boxes.
+    """
+    active_records: Dict[int, List[Tuple[float, float, float, float, int, int]]] = {}
+    static_ignores: List[Tuple[float, float, float, float]] = []
+    if not xml_path.exists():
+        return active_records, static_ignores
+
+    tree = ET.parse(xml_path)
+    root = tree.getroot()
+
+    ig_elem = root.find("ignored_region")
+    if ig_elem is not None:
+        for box_el in ig_elem.findall("box"):
+            l = float(box_el.attrib.get("left", 0.0))
+            t = float(box_el.attrib.get("top", 0.0))
+            w = float(box_el.attrib.get("width", 0.0))
+            h = float(box_el.attrib.get("height", 0.0))
+            if w > 1.0 and h > 1.0:
+                static_ignores.append((l, t, l + w, t + h))
+
+    for frame_el in root.findall("frame"):
+        frame_num = int(float(frame_el.attrib.get("num", 0)))
+        if frame_num <= 0:
+            continue
+        tgt_list = frame_el.find("target_list")
+        if tgt_list is None:
+            continue
+        for tgt_el in tgt_list.findall("target"):
+            tid = int(float(tgt_el.attrib.get("id", 0)))
+            box_el = tgt_el.find("box")
+            if box_el is None:
+                continue
+            l = float(box_el.attrib.get("left", 0.0))
+            t = float(box_el.attrib.get("top", 0.0))
+            w = float(box_el.attrib.get("width", 0.0))
+            h = float(box_el.attrib.get("height", 0.0))
+            if w <= 1.0 or h <= 1.0:
+                continue
+            attr_el = tgt_el.find("attribute")
+            vtype = str(attr_el.attrib.get("vehicle_type", "car")).strip().lower() if attr_el is not None else "car"
+            coco_cls = UA_DETRAC_TYPE_TO_COCO91.get(vtype, 3)
+            active_records.setdefault(frame_num, []).append(
+                (l, t, l + w, t + h, max(1, tid), coco_cls)
+            )
+    return active_records, static_ignores
+
+
+def parse_davis_mask_png(
+    mask_path: Path,
+    context_pad: int = 16,
+) -> Tuple[torch.Tensor, torch.Tensor, List[Tuple[float, float, float, float, int, int]]]:
+    """
+    Loads a DAVIS-2017 indexed PNG mask (`0=background`, `1..K=object instances`),
+    returning `(m_attn [1,H,W], m_det [1,H,W], instance_records [(x1,y1,x2,y2,inst_id,1), ...])`.
+    """
+    arr = np.array(Image.open(mask_path))
+    if arr.ndim == 3:
+        arr = arr[..., 0]
+    h, w = arr.shape[:2]
+    fg = (arr > 0).astype(np.float32)
+    m_attn = torch.from_numpy(fg).unsqueeze(0)
+    k = 2 * int(context_pad) + 1
+    m_det = F.max_pool2d(m_attn.unsqueeze(0), kernel_size=k, stride=1, padding=int(context_pad))[0]
+
+    records: List[Tuple[float, float, float, float, int, int]] = []
+    for inst_id in np.unique(arr):
+        iid = int(inst_id)
+        if iid <= 0:
+            continue
+        ys, xs = np.where(arr == iid)
+        if len(ys) < 4:
+            continue
+        x1, y1 = float(xs.min()), float(ys.min())
+        x2, y2 = float(xs.max() + 1), float(ys.max() + 1)
+        if (x2 - x1) >= 2.0 and (y2 - y1) >= 2.0:
+            records.append((x1, y1, x2, y2, iid, 1))
+    return m_attn, m_det, records
+
+
+def parse_kitti_mots_mask_png(
+    mask_path: Path,
+) -> Tuple[torch.Tensor, torch.Tensor, List[Tuple[float, float, float, float, int, int]]]:
+    """
+    Loads a KITTI-MOTS 16-bit PNG instance mask (`val // 1000 in {1: car, 2: ped}`, `10000: ignore`).
+    Returns `(fg_mask [1,H,W], ignore_mask [1,H,W], records [(x1,y1,x2,y2,tid,coco_cls), ...])`.
+    """
+    arr = np.array(Image.open(mask_path), dtype=np.int32)
+    cls_map = arr // 1000
+    fg_arr = np.isin(cls_map, (1, 2)).astype(np.float32)
+    ig_arr = (arr == 10000).astype(np.float32)
+    mots_to_coco = {1: 3, 2: 1}
+    records: List[Tuple[float, float, float, float, int, int]] = []
+    for uid in np.unique(arr):
+        u = int(uid)
+        c_mots = u // 1000
+        if u <= 0 or u == 10000 or c_mots not in mots_to_coco:
+            continue
+        ys, xs = np.where(arr == u)
+        if len(ys) < 4:
+            continue
+        x1, y1 = float(xs.min()), float(ys.min())
+        x2, y2 = float(xs.max() + 1), float(ys.max() + 1)
+        if (x2 - x1) >= 2.0 and (y2 - y1) >= 2.0:
+            records.append((x1, y1, x2, y2, u % 1000 + 1, mots_to_coco[c_mots]))
+    return torch.from_numpy(fg_arr).unsqueeze(0), torch.from_numpy(ig_arr).unsqueeze(0), records
+
+
+def _decode_rle_str_binary(rle_str: str, height: int, width: int) -> np.ndarray:
+    """Decodes COCO compressed RLE string to bool `[H, W]` with pure-Python varint fallback."""
+    try:
+        from pycocotools import mask as coco_mask  # type: ignore
+
+        return coco_mask.decode({"size": [int(height), int(width)], "counts": rle_str.encode("ascii")}).astype(bool)
+    except Exception:
+        s = rle_str.encode("ascii")
+        n, i, cnts = len(s), 0, []
+        while i < n:
+            x, k, more = 0, 0, 1
+            while more:
+                c = s[i] - 48
+                x |= (c & 0x1F) << (5 * k)
+                more = c & 0x20
+                i += 1
+                k += 1
+                if not more and (c & 0x10):
+                    x |= -1 << (5 * k)
+            if len(cnts) > 2:
+                x += cnts[-2]
+            cnts.append(int(x))
+        tot = int(height) * int(width)
+        flat = np.zeros(tot, dtype=np.uint8)
+        pos, val = 0, 0
+        for c in cnts:
+            end = min(tot, pos + c)
+            if val == 1 and end > pos:
+                flat[pos:end] = 1
+            pos = end
+            val ^= 1
+            if pos >= tot:
+                break
+        return flat.reshape((int(height), int(width)), order="F").astype(bool)
+
+
+def parse_kitti_mots_rle_txt_file(txt_path: Path) -> Dict[int, List[Tuple[int, int, str]]]:
+    """
+    Parses official RWTH KITTI-MOTS `instances_txt/<seq>.txt` RLE file (`frame tid cls h w rle`),
+    returning `{frame_idx: [(orig_h, orig_w, rle_str), ...]}` for active classes `cls in {1: car, 2: ped}`.
+    """
+    per_frame: Dict[int, List[Tuple[int, int, str]]] = {}
+    if not txt_path.is_file():
+        return per_frame
+    with open(txt_path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.strip().split(maxsplit=5)
+            if len(parts) < 6:
+                continue
+            f_idx = int(parts[0])
+            cls_id = int(parts[2])
+            if cls_id not in (1, 2):
+                continue
+            h, w, rle_str = int(parts[3]), int(parts[4]), parts[5].strip()
+            per_frame.setdefault(f_idx, []).append((h, w, rle_str))
+    return per_frame
+
+
+def decode_kitti_mots_rle_union(
+    entries: List[Tuple[int, int, str]],
+    target_h: int,
+    target_w: int,
+) -> Optional[torch.Tensor]:
+    """Decodes and unions all instance RLE masks for a single KITTI-MOTS frame into `[1, target_h, target_w]`."""
+    if not entries:
+        return None
+    union_mask: Optional[np.ndarray] = None
+    for oh, ow, rle_str in entries:
+        m = _decode_rle_str_binary(rle_str, oh, ow)
+        if union_mask is None:
+            union_mask = m
+        elif m.shape == union_mask.shape:
+            union_mask |= m
+    if union_mask is None:
+        return None
+    t_m = torch.from_numpy(union_mask.astype(np.float32))[None, None]
+    if t_m.shape[-2:] != (target_h, target_w):
+        t_m = F.interpolate(t_m, size=(target_h, target_w), mode="nearest")
+    return t_m[0]
+
+
 def boxes_to_masks(
     boxes: Sequence[Sequence[float]],
     height: int,
@@ -339,6 +607,8 @@ class RealVCMVideoDataset(Dataset):
         sfu_label_root: Optional[str] = None,
         label_root: Optional[str] = None,
         dataset_filter: Optional[str] = None,
+        kitti_mots_mask_root: Optional[str] = None,
+        truncate_boxes: Optional[bool] = None,
     ) -> None:
         super().__init__()
         self.data_root = Path(data_root) if data_root else None
@@ -357,7 +627,12 @@ class RealVCMVideoDataset(Dataset):
             raise ValueError(f"split must be train/val/test, got {self.split}")
         eff_lbl = sfu_label_root or label_root
         self.sfu_label_root = Path(eff_lbl) if eff_lbl else None
+        self.kitti_mots_mask_root = Path(kitti_mots_mask_root) if kitti_mots_mask_root else None
         self.dataset_filter = dataset_filter.lower().strip() if dataset_filter else None
+        if truncate_boxes is None:
+            self.truncate_boxes = self.dataset_filter in ("visdrone", "davis", "ua_detrac", "detrac")
+        else:
+            self.truncate_boxes = bool(truncate_boxes)
 
         all_clips = self._discover_clips()
         self.clips = get_shard_slice(all_clips, shard_id, num_shards)
@@ -408,6 +683,9 @@ class RealVCMVideoDataset(Dataset):
         allow_mot = self.dataset_filter in (None, "mot", "mot17", "mot20")
         allow_kitti = self.dataset_filter in (None, "kitti")
         allow_sfu = self.dataset_filter in (None, "sfu", "hevc", "yuv")
+        allow_visdrone = self.dataset_filter in (None, "visdrone")
+        allow_davis = self.dataset_filter in (None, "davis")
+        allow_detrac = self.dataset_filter in (None, "ua_detrac", "detrac")
 
         # 1. Discover MOT17 / MOT20 sequences (`img1` + `gt/gt.txt`)
         if allow_mot:
@@ -454,10 +732,35 @@ class RealVCMVideoDataset(Dataset):
                 if not lbl02_root.is_dir():
                     continue
                 for seq_dir in sorted(p for p in img02_root.iterdir() if p.is_dir()):
+                    seq_4d = seq_dir.name.zfill(4)
+                    if self.enforce_disjoint_split:
+                        allowed_k = KITTI_TRAIN_SEQS if self.split == "train" else KITTI_VAL_SEQS
+                        if seq_4d not in allowed_k:
+                            continue
                     lbl_file = lbl02_root / f"{seq_dir.name}.txt"
                     if not lbl_file.is_file():
                         continue
                     gt_records, ignore_map = parse_kitti_tracking_label_file(lbl_file)
+                    mots_seq_dir: Optional[Path] = None
+                    mots_rle_map: Optional[Dict[int, List[Tuple[int, int, str]]]] = None
+                    if self.kitti_mots_mask_root is not None and self.kitti_mots_mask_root.exists():
+                        cand_m = self.kitti_mots_mask_root / seq_4d
+                        if not cand_m.is_dir():
+                            cand_m = self.kitti_mots_mask_root / seq_dir.name
+                        if cand_m.is_dir():
+                            mots_seq_dir = cand_m
+                        else:
+                            cand_txt = next(
+                                (p for p in (
+                                    self.kitti_mots_mask_root / f"{seq_4d}.txt",
+                                    self.kitti_mots_mask_root / f"{seq_dir.name}.txt",
+                                ) if p.is_file()),
+                                None,
+                            )
+                            if cand_txt is None:
+                                cand_txt = next(self.kitti_mots_mask_root.rglob(f"{seq_4d}.txt"), None)
+                            if cand_txt is not None:
+                                mots_rle_map = parse_kitti_mots_rle_txt_file(cand_txt)
                     frames = sorted(seq_dir.glob("*.png")) + sorted(seq_dir.glob("*.jpg"))
                     for start in range(0, len(frames) - self.clip_len + 1, self.stride):
                         clips.append(
@@ -467,10 +770,127 @@ class RealVCMVideoDataset(Dataset):
                                 "frame_paths": frames[start : start + self.clip_len],
                                 "gt_records": gt_records,
                                 "ignore_map": ignore_map,
+                                "mots_mask_dir": mots_seq_dir,
+                                "mots_rle_by_frame": mots_rle_map,
                             }
                         )
 
-        # 3. Discover SFU-HW-Objects-v1 / HEVC CTC raw YUV 4:2:0 sequences (`*.yuv`)
+        # 3. Discover VisDrone2019-VID sequences (`sequences/<seq>/*.jpg` + `annotations/<seq>.txt`)
+        if allow_visdrone:
+            for seqs_root in sorted(self.data_root.rglob("sequences")):
+                if not seqs_root.is_dir():
+                    continue
+                ann_root = seqs_root.parent / "annotations"
+                if not ann_root.is_dir():
+                    continue
+                split_tag = " ".join(p.lower() for p in seqs_root.relative_to(self.data_root).parts)
+                if self.enforce_disjoint_split:
+                    if self.split == "train" and ("val" in split_tag or "test" in split_tag):
+                        continue
+                    if self.split in ("val", "test") and "train" in split_tag:
+                        continue
+                for seq_dir in sorted(p for p in seqs_root.iterdir() if p.is_dir()):
+                    gt_file = ann_root / f"{seq_dir.name}.txt"
+                    if not gt_file.is_file():
+                        continue
+                    gt_records, ignore_map = parse_visdrone_vid_gt_file(gt_file)
+                    frames = sorted(seq_dir.glob("*.jpg")) + sorted(seq_dir.glob("*.png"))
+                    for start in range(0, len(frames) - self.clip_len + 1, self.stride):
+                        clips.append(
+                            {
+                                "type": "visdrone_frames",
+                                "seq_name": f"VisDrone-{seq_dir.name}",
+                                "frame_paths": frames[start : start + self.clip_len],
+                                "gt_records": gt_records,
+                                "ignore_map": ignore_map,
+                            }
+                        )
+
+        # 4. Discover DAVIS-2017 sequences (`JPEGImages/<res>/<seq>` + `Annotations/<res>/<seq>`)
+        if allow_davis:
+            for jpeg_root in sorted(self.data_root.rglob("JPEGImages")):
+                if not jpeg_root.is_dir():
+                    continue
+                davis_base = jpeg_root.parent
+                ann_root = davis_base / "Annotations"
+                if not ann_root.is_dir():
+                    continue
+                res_dir = jpeg_root / "480p" if (jpeg_root / "480p").is_dir() else next(
+                    (p for p in sorted(jpeg_root.iterdir()) if p.is_dir()), None
+                )
+                if res_dir is None:
+                    continue
+                ann_res_dir = ann_root / res_dir.name
+                if not ann_res_dir.is_dir():
+                    continue
+                allowed_davis_seqs: Optional[set] = None
+                if self.enforce_disjoint_split:
+                    split_txt_name = "train.txt" if self.split == "train" else "val.txt"
+                    for candidate_set in (
+                        davis_base / "ImageSets" / "2017" / split_txt_name,
+                        davis_base / "ImageSets" / "2016" / split_txt_name,
+                    ):
+                        if candidate_set.is_file():
+                            allowed_davis_seqs = {
+                                ln.strip() for ln in candidate_set.read_text(encoding="utf-8").splitlines() if ln.strip()
+                            }
+                            break
+                for seq_dir in sorted(p for p in res_dir.iterdir() if p.is_dir()):
+                    if allowed_davis_seqs is not None and seq_dir.name not in allowed_davis_seqs:
+                        continue
+                    mask_dir = ann_res_dir / seq_dir.name
+                    if not mask_dir.is_dir():
+                        continue
+                    frames = sorted(seq_dir.glob("*.jpg")) + sorted(seq_dir.glob("*.png"))
+                    if len(frames) < self.clip_len:
+                        continue
+                    frame_pairs: List[Tuple[Path, Path]] = []
+                    for fpath in frames:
+                        mpath = mask_dir / f"{fpath.stem}.png"
+                        if mpath.is_file():
+                            frame_pairs.append((fpath, mpath))
+                    if len(frame_pairs) < self.clip_len:
+                        continue
+                    for start in range(0, len(frame_pairs) - self.clip_len + 1, self.stride):
+                        seg = frame_pairs[start : start + self.clip_len]
+                        clips.append(
+                            {
+                                "type": "davis_frames",
+                                "seq_name": f"DAVIS-{seq_dir.name}",
+                                "frame_paths": [p[0] for p in seg],
+                                "mask_paths": [p[1] for p in seg],
+                            }
+                        )
+
+        # 5. Discover UA-DETRAC sequences (`<seq>/img*.jpg` + matching `<seq>.xml`)
+        if allow_detrac:
+            xml_by_stem: Dict[str, Path] = {}
+            for xml_p in sorted(self.data_root.rglob("*.xml")):
+                if xml_p.stem not in xml_by_stem:
+                    xml_by_stem[xml_p.stem] = xml_p
+            if xml_by_stem:
+                for seq_name, xml_path in sorted(xml_by_stem.items()):
+                    # Locate matching frame directory anywhere under data_root
+                    cand_dirs = [p for p in sorted(self.data_root.rglob(seq_name)) if p.is_dir()]
+                    if not cand_dirs:
+                        continue
+                    seq_dir = cand_dirs[0]
+                    frames = sorted(seq_dir.glob("*.jpg")) + sorted(seq_dir.glob("*.png"))
+                    if len(frames) < self.clip_len:
+                        continue
+                    gt_records, static_ignores = parse_ua_detrac_xml_file(xml_path)
+                    for start in range(0, len(frames) - self.clip_len + 1, self.stride):
+                        clips.append(
+                            {
+                                "type": "ua_detrac_frames",
+                                "seq_name": f"DETRAC-{seq_name}",
+                                "frame_paths": frames[start : start + self.clip_len],
+                                "gt_records": gt_records,
+                                "static_ignores": static_ignores,
+                            }
+                        )
+
+        # 6. Discover SFU-HW-Objects-v1 / HEVC CTC raw YUV 4:2:0 sequences (`*.yuv`)
         if allow_sfu:
             yuv_files = (
                 [self.data_root]
@@ -518,10 +938,10 @@ class RealVCMVideoDataset(Dataset):
         return frames
 
     def sequence_frame_manifest(self) -> List[str]:
-        """General non-overlapping frame manifest across any discovered dataset (MOT20, KITTI, SFU, MOT17)."""
+        """General non-overlapping frame manifest across any discovered dataset."""
         frames: List[str] = []
         for meta in self._discover_clips():
-            if meta["type"] in ("mot_frames", "kitti_frames"):
+            if meta["type"] in ("mot_frames", "kitti_frames", "visdrone_frames", "davis_frames", "ua_detrac_frames"):
                 seq = meta["seq_name"].split("-FRCNN")[0]
                 frames.extend(
                     f"{seq}/{int(re.sub(r'\\D', '', path.stem) or '0'):06d}"
@@ -539,7 +959,7 @@ class RealVCMVideoDataset(Dataset):
 
     @classmethod
     def _pack_boxes_tensor(
-        cls, boxes_list: List[torch.Tensor], max_boxes: Optional[int] = None
+        cls, boxes_list: List[torch.Tensor], max_boxes: Optional[int] = None, truncate: bool = False
     ) -> torch.Tensor:
         cap = cls.MAX_BOXES if max_boxes is None else max_boxes
         t = len(boxes_list)
@@ -547,15 +967,15 @@ class RealVCMVideoDataset(Dataset):
         for f_idx, b_t in enumerate(boxes_list):
             if b_t.numel() == 0:
                 continue
-            if b_t.shape[0] > cap:
+            if b_t.shape[0] > cap and not truncate:
                 raise RuntimeError(f"Frame has {b_t.shape[0]} boxes exceeding max_boxes={cap}")
-            n = b_t.shape[0]
+            n = min(cap, int(b_t.shape[0]))
             out[f_idx, :n] = b_t[:n]
         return out
 
     @classmethod
     def _pack_int_meta_tensor(
-        cls, ids_list: List[torch.Tensor], max_boxes: Optional[int] = None
+        cls, ids_list: List[torch.Tensor], max_boxes: Optional[int] = None, truncate: bool = False
     ) -> torch.Tensor:
         cap = cls.MAX_BOXES if max_boxes is None else max_boxes
         t = len(ids_list)
@@ -563,9 +983,9 @@ class RealVCMVideoDataset(Dataset):
         for f_idx, id_t in enumerate(ids_list):
             if id_t.numel() == 0:
                 continue
-            if id_t.shape[0] > cap:
+            if id_t.shape[0] > cap and not truncate:
                 raise RuntimeError(f"Frame has {id_t.shape[0]} entries exceeding max_boxes={cap}")
-            n = id_t.shape[0]
+            n = min(cap, int(id_t.shape[0]))
             out[f_idx, :n] = id_t[:n].long()
         return out
 
@@ -578,6 +998,7 @@ class RealVCMVideoDataset(Dataset):
         sy: float = 1.0,
         x0: float = 0.0,
         y0: float = 0.0,
+        truncate: bool = False,
     ) -> torch.Tensor:
         if isinstance(target, int):
             th, tw = target, target
@@ -593,12 +1014,15 @@ class RealVCMVideoDataset(Dataset):
                 ny2 = max(0.0, min(float(th), (y2 - y0) * sy))
                 if (nx2 - nx1) >= 2.0 and (ny2 - ny1) >= 2.0:
                     valid.append([nx1, ny1, nx2, ny2])
+            if truncate and len(valid) > cls.MAX_BOXES:
+                valid.sort(key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), reverse=True)
+                valid = valid[: cls.MAX_BOXES]
             out_boxes.append(
                 torch.tensor(valid, dtype=torch.float32)
                 if valid
                 else torch.zeros((0, 4), dtype=torch.float32)
             )
-        return cls._pack_boxes_tensor(out_boxes)
+        return cls._pack_boxes_tensor(out_boxes, truncate=truncate)
 
     @classmethod
     def _transform_records_list(
@@ -609,6 +1033,7 @@ class RealVCMVideoDataset(Dataset):
         sy: float = 1.0,
         x0: float = 0.0,
         y0: float = 0.0,
+        truncate: bool = False,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Jointly transforms `(x1, y1, x2, y2, track_id, cls_id)` into `(gt_boxes, gt_track_ids, gt_classes)`
@@ -619,18 +1044,20 @@ class RealVCMVideoDataset(Dataset):
         out_tracks: List[torch.Tensor] = []
         out_classes: List[torch.Tensor] = []
         for f_recs in raw_records_per_frame:
-            v_boxes: List[List[float]] = []
-            v_tracks: List[int] = []
-            v_classes: List[int] = []
+            rows: List[Tuple[float, List[float], int, int]] = []
             for x1, y1, x2, y2, tid, cid in f_recs:
                 nx1 = max(0.0, min(float(tw), (x1 - x0) * sx))
                 ny1 = max(0.0, min(float(th), (y1 - y0) * sy))
                 nx2 = max(0.0, min(float(tw), (x2 - x0) * sx))
                 ny2 = max(0.0, min(float(th), (y2 - y0) * sy))
                 if (nx2 - nx1) >= 2.0 and (ny2 - ny1) >= 2.0:
-                    v_boxes.append([nx1, ny1, nx2, ny2])
-                    v_tracks.append(int(tid))
-                    v_classes.append(int(cid))
+                    rows.append(((nx2 - nx1) * (ny2 - ny1), [nx1, ny1, nx2, ny2], int(tid), int(cid)))
+            if truncate and len(rows) > cls.MAX_BOXES:
+                rows.sort(key=lambda r: r[0], reverse=True)
+                rows = rows[: cls.MAX_BOXES]
+            v_boxes = [r[1] for r in rows]
+            v_tracks = [r[2] for r in rows]
+            v_classes = [r[3] for r in rows]
             out_boxes.append(
                 torch.tensor(v_boxes, dtype=torch.float32)
                 if v_boxes
@@ -647,9 +1074,9 @@ class RealVCMVideoDataset(Dataset):
                 else torch.zeros((0,), dtype=torch.long)
             )
         return (
-            cls._pack_boxes_tensor(out_boxes),
-            cls._pack_int_meta_tensor(out_tracks),
-            cls._pack_int_meta_tensor(out_classes),
+            cls._pack_boxes_tensor(out_boxes, truncate=truncate),
+            cls._pack_int_meta_tensor(out_tracks, truncate=truncate),
+            cls._pack_int_meta_tensor(out_classes, truncate=truncate),
         )
 
     def _crop_or_resize_clip(
@@ -681,10 +1108,10 @@ class RealVCMVideoDataset(Dataset):
             md_out = F.interpolate(m_det, size=(th, tw), mode="nearest")
             sx, sy = float(tw) / float(w), float(th) / float(h)
             gt_boxes, gt_tracks, gt_classes = self._transform_records_list(
-                raw_records_per_frame, (th, tw), sx=sx, sy=sy
+                raw_records_per_frame, (th, tw), sx=sx, sy=sy, truncate=self.truncate_boxes
             )
             ignore_boxes = self._transform_boxes_list(
-                raw_ignore_per_frame, (th, tw), sx=sx, sy=sy
+                raw_ignore_per_frame, (th, tw), sx=sx, sy=sy, truncate=self.truncate_boxes
             )
             return v_out, ma_out, md_out, gt_boxes, gt_tracks, gt_classes, ignore_boxes
 
@@ -717,6 +1144,7 @@ class RealVCMVideoDataset(Dataset):
             sy=sy,
             x0=float(x0) / sx,
             y0=float(y0) / sy,
+            truncate=self.truncate_boxes,
         )
         ignore_boxes = self._transform_boxes_list(
             raw_ignore_per_frame,
@@ -725,6 +1153,7 @@ class RealVCMVideoDataset(Dataset):
             sy=sy,
             x0=float(x0) / sx,
             y0=float(y0) / sy,
+            truncate=self.truncate_boxes,
         )
         return (
             video[:, :, y0 : y0 + th, x0 : x0 + tw],
@@ -773,8 +1202,53 @@ class RealVCMVideoDataset(Dataset):
             has_annotation_source = True
             gt_records = meta["gt_records"]
             ignore_map = meta.get("ignore_map", {})
+            mots_dir: Optional[Path] = meta.get("mots_mask_dir")
+            mots_rle_map: Optional[Dict[int, List[Tuple[int, int, str]]]] = meta.get("mots_rle_by_frame")
             for fpath in meta["frame_paths"]:
                 frame_num = int(re.sub(r"\D", "", fpath.stem) or "0")
+                img = Image.open(fpath).convert("RGB")
+                w, h = img.size
+                orig_h, orig_w = h, w
+                tensor_img = torch.from_numpy(
+                    np.array(img, dtype=np.float32) / 255.0
+                ).permute(2, 0, 1)
+                recs = gt_records.get(frame_num, [])
+                ig_boxes = ignore_map.get(frame_num, [])
+                ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                mots_fg: Optional[torch.Tensor] = None
+                if mots_dir is not None:
+                    mask_cand = mots_dir / f"{fpath.stem}.png"
+                    if not mask_cand.is_file():
+                        mask_cand = mots_dir / f"{frame_num:06d}.png"
+                    if mask_cand.is_file():
+                        cand_fg, _, _ = parse_kitti_mots_mask_png(mask_cand)
+                        if cand_fg.shape[-2:] == (h, w):
+                            mots_fg = cand_fg
+                elif mots_rle_map is not None and frame_num in mots_rle_map:
+                    mots_fg = decode_kitti_mots_rle_union(mots_rle_map[frame_num], h, w)
+
+                if mots_fg is not None:
+                    # Exact pixel masks for car/ped unioned with boxes for Cyclist/Truck/Tram
+                    non_mots_recs = [r for r in recs if r[5] not in (1, 3)]
+                    ma_extra, _ = boxes_to_masks(non_mots_recs, h, w, context_pad=16)
+                    ma = torch.maximum(mots_fg, ma_extra)
+                    md = F.max_pool2d(ma.unsqueeze(0), kernel_size=33, stride=1, padding=16)[0]
+                frames_t.append(tensor_img)
+                mattn_t.append(ma)
+                mdet_t.append(md)
+                raw_records_per_frame.append(recs)
+                raw_ignore_per_frame.append(ig_boxes)
+            frame_ids = [
+                f"{meta['seq_name']}/{int(re.sub(r'\\D', '', path.stem) or '0'):06d}"
+                for path in meta["frame_paths"]
+            ]
+
+        elif meta["type"] == "visdrone_frames":
+            has_annotation_source = True
+            gt_records = meta["gt_records"]
+            ignore_map = meta.get("ignore_map", {})
+            for fpath in meta["frame_paths"]:
+                frame_num = int(re.sub(r"\D", "", fpath.stem) or "1")
                 img = Image.open(fpath).convert("RGB")
                 w, h = img.size
                 orig_h, orig_w = h, w
@@ -790,7 +1264,50 @@ class RealVCMVideoDataset(Dataset):
                 raw_records_per_frame.append(recs)
                 raw_ignore_per_frame.append(ig_boxes)
             frame_ids = [
-                f"{meta['seq_name']}/{int(re.sub(r'\\D', '', path.stem) or '0'):06d}"
+                f"{meta['seq_name']}/{int(re.sub(r'\\D', '', path.stem) or '1'):06d}"
+                for path in meta["frame_paths"]
+            ]
+
+        elif meta["type"] == "davis_frames":
+            has_annotation_source = True
+            for fpath, mpath in zip(meta["frame_paths"], meta["mask_paths"]):
+                img = Image.open(fpath).convert("RGB")
+                w, h = img.size
+                orig_h, orig_w = h, w
+                tensor_img = torch.from_numpy(
+                    np.array(img, dtype=np.float32) / 255.0
+                ).permute(2, 0, 1)
+                ma, md, recs = parse_davis_mask_png(mpath, context_pad=16)
+                frames_t.append(tensor_img)
+                mattn_t.append(ma)
+                mdet_t.append(md)
+                raw_records_per_frame.append(recs)
+                raw_ignore_per_frame.append([])
+            frame_ids = [
+                f"{meta['seq_name']}/{path.stem}" for path in meta["frame_paths"]
+            ]
+
+        elif meta["type"] == "ua_detrac_frames":
+            has_annotation_source = True
+            gt_records = meta["gt_records"]
+            static_ignores = meta.get("static_ignores", [])
+            for fpath in meta["frame_paths"]:
+                frame_num = int(re.sub(r"\D", "", fpath.stem) or "1")
+                img = Image.open(fpath).convert("RGB")
+                w, h = img.size
+                orig_h, orig_w = h, w
+                tensor_img = torch.from_numpy(
+                    np.array(img, dtype=np.float32) / 255.0
+                ).permute(2, 0, 1)
+                recs = gt_records.get(frame_num, [])
+                ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                frames_t.append(tensor_img)
+                mattn_t.append(ma)
+                mdet_t.append(md)
+                raw_records_per_frame.append(recs)
+                raw_ignore_per_frame.append(static_ignores)
+            frame_ids = [
+                f"{meta['seq_name']}/{int(re.sub(r'\\D', '', path.stem) or '1'):06d}"
                 for path in meta["frame_paths"]
             ]
 

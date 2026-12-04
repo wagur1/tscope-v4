@@ -17,6 +17,14 @@ import torch.nn.functional as F
 _FFMPEG_FILTER_SCRIPT_FLAG: Optional[str] = None
 
 
+def has_ffmpeg_encoder(encoder_name: str) -> bool:
+    """Checks whether `ffmpeg` is installed and supports `encoder_name`."""
+    if shutil.which("ffmpeg") is None:
+        return False
+    res = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, check=False)
+    return (res.returncode == 0) and (encoder_name in res.stdout)
+
+
 def detect_ffmpeg_filter_script_flag() -> str:
     """
     Detects the CLI option supported by the installed `ffmpeg` binary for reading a video
@@ -425,6 +433,7 @@ class HybridX265STE(nn.Module):
         preset: str = "medium",
         gop_len: Optional[int] = None,
         bframes: int = 0,
+        single_thread_ste: bool = False,
     ) -> None:
         super().__init__()
         self.proxy = DifferentiableVideoProxy(block_size=8)
@@ -432,6 +441,7 @@ class HybridX265STE(nn.Module):
         self.preset = preset
         self.gop_len = gop_len
         self.bframes = int(bframes)
+        self.single_thread_ste = bool(single_thread_ste)
 
     @staticmethod
     def _build_addroi_filter_from_offsets(
@@ -469,7 +479,7 @@ class HybridX265STE(nn.Module):
         cell_w = max(1, w // gw)
 
         def build_frame_rois(frame_grid: torch.Tensor) -> List[str]:
-            frame_np = frame_grid.detach().cpu().numpy()
+            frame_np = frame_grid.detach().float().cpu().numpy()
             rois: List[str] = []
             for r in range(gh):
                 y0 = r * cell_h
@@ -550,8 +560,10 @@ class HybridX265STE(nn.Module):
             raise RuntimeError("Real codec evaluation requires both `ffmpeg` and `ffprobe` in PATH.")
 
         fam = int(family_id.item()) if isinstance(family_id, torch.Tensor) else int(family_id)
-        if fam not in (0, 1):
-            raise ValueError(f"Unsupported codec family_id={fam}; expected 0 (libx265) or 1 (libx264).")
+        if fam not in (0, 1, 2, 3):
+            raise ValueError(
+                f"Unsupported codec family_id={fam}; expected 0 (libx265), 1 (libx264), 2 (libvpx-vp9), or 3 (libsvtav1)."
+            )
 
         t, _, h, w = clip.shape
         if h % 2 != 0 or w % 2 != 0:
@@ -566,14 +578,20 @@ class HybridX265STE(nn.Module):
         eff_bframes = max(0, min(req_bframes, max(0, t - 1)))
 
         frames_np = (
-            torch.clamp(clip, 0.0, 1.0).permute(0, 2, 3, 1).cpu().numpy() * 255.0
+            torch.clamp(clip, 0.0, 1.0).float().permute(0, 2, 3, 1).cpu().numpy() * 255.0
         ).round().astype(np.uint8)
 
-        vf_args = self._build_addroi_filter_from_mask_or_offsets(ctu_qp_offsets, h, w)
+        # Pixel pre-editing cross-codec evaluation for VP9 / SVT-AV1 ignores ROI Delta-QP
+        vf_args = (
+            self._build_addroi_filter_from_mask_or_offsets(ctu_qp_offsets, h, w)
+            if fam in (0, 1)
+            else []
+        )
 
         with tempfile.TemporaryDirectory() as tmpdir:
             raw_in = Path(tmpdir) / "in.rgb"
-            bitstream = Path(tmpdir) / "out.mp4"
+            ext = ".mkv" if fam in (2, 3) else ".mp4"
+            bitstream = Path(tmpdir) / f"out{ext}"
             raw_out = Path(tmpdir) / "out.rgb"
             frames_np.tofile(str(raw_in))
 
@@ -592,19 +610,25 @@ class HybridX265STE(nn.Module):
                     f"crf={qp}:bframes={eff_bframes}:keyint={eff_gop}:min-keyint={eff_gop}:"
                     f"scenecut=0:aq-mode=2:log-level=none"
                 )
+                eff_x265_params = (
+                    f"{x265_params}:frame-threads=1:pools=none" if self.single_thread_ste else x265_params
+                )
                 codec_args = [
                     "-c:v",
                     "libx265",
                     "-preset",
                     self.preset,
                     "-x265-params",
-                    x265_params,
+                    eff_x265_params,
                 ]
-            else:
+            elif fam == 1:
                 encoder_name = "libx264"
                 x264_params = (
                     f"bframes={eff_bframes}:keyint={eff_gop}:min-keyint={eff_gop}:"
                     f"scenecut=0:aq-mode=2"
+                )
+                eff_x264_params = (
+                    f"{x264_params}:threads=1" if self.single_thread_ste else x264_params
                 )
                 codec_args = [
                     "-c:v",
@@ -614,15 +638,58 @@ class HybridX265STE(nn.Module):
                     "-crf",
                     str(qp),
                     "-x264-params",
-                    x264_params,
+                    eff_x264_params,
+                ]
+            elif fam == 2:
+                encoder_name = "libvpx-vp9"
+                # Map HEVC CRF [27,32,37,42] into VP9 CRF [32,38,44,50] or keep proportional mapping
+                vp9_crf = min(63, max(0, int(round(qp * 1.15))))
+                codec_args = [
+                    "-c:v",
+                    "libvpx-vp9",
+                    "-crf",
+                    str(vp9_crf),
+                    "-b:v",
+                    "0",
+                    "-g",
+                    str(eff_gop),
+                    "-keyint_min",
+                    str(eff_gop),
+                    "-deadline",
+                    "good",
+                    "-cpu-used",
+                    "4",
+                    "-auto-alt-ref",
+                    "0",
+                ]
+            else:
+                encoder_name = "libsvtav1"
+                av1_crf = min(63, max(1, int(round(qp * 1.15))))
+                codec_args = [
+                    "-c:v",
+                    "libsvtav1",
+                    "-crf",
+                    str(av1_crf),
+                    "-preset",
+                    "8",
+                    "-g",
+                    str(eff_gop),
                 ]
 
+            thread_flags = (
+                ["-filter_threads", "1", "-filter_complex_threads", "1", "-threads", "1"]
+                if self.single_thread_ste
+                else []
+            )
             cmd_enc = (
                 [
                     "ffmpeg",
                     "-y",
                     "-loglevel",
                     "error",
+                ]
+                + thread_flags
+                + [
                     "-f",
                     "rawvideo",
                     "-pix_fmt",
@@ -658,7 +725,7 @@ class HybridX265STE(nn.Module):
                         "-x265-params",
                         f"{x265_params}:frame-threads=1:pools=none",
                     ]
-                else:
+                elif fam == 1:
                     safe_codec_args = [
                         "-c:v",
                         "libx264",
@@ -669,6 +736,8 @@ class HybridX265STE(nn.Module):
                         "-x264-params",
                         f"{x264_params}:threads=1",
                     ]
+                else:
+                    safe_codec_args = list(codec_args)
                 cmd_retry1 = (
                     [
                         "ffmpeg",
@@ -770,14 +839,16 @@ class HybridX265STE(nn.Module):
 
             packet_by_pos: Dict[str, int] = {}
             packet_by_pts: Dict[int, Tuple[str, int]] = {}
-            for packet in packets:
-                position = str(packet.get("pos", "")).strip()
+            for p_i, packet in enumerate(packets):
+                raw_pos = str(packet.get("pos", "")).strip()
+                position = raw_pos if raw_pos else f"idx:{p_i}"
                 size = int(packet.get("size", 0))
-                if not position or position in packet_by_pos or size <= 0:
+                if position in packet_by_pos or size <= 0:
                     raise RuntimeError("ffprobe returned invalid or duplicate video packets")
                 packet_by_pos[position] = size
-                if packet.get("pts") is not None:
-                    packet_by_pts[int(packet["pts"])] = (position, size)
+                pts_p = packet.get("pts", packet.get("dts"))
+                if pts_p is not None:
+                    packet_by_pts[int(pts_p)] = (position, size)
 
             if len(packet_by_pos) != t:
                 raise RuntimeError(
@@ -804,7 +875,7 @@ class HybridX265STE(nn.Module):
             frame_types: List[str] = []
 
             for pf_idx, pf in enumerate(ordered_frames):
-                if "pict_type" not in pf:
+                if fam in (0, 1) and "pict_type" not in pf:
                     raise RuntimeError(f"ffprobe frame {pf_idx} missing pict_type: {pf}")
                 position = str(pf.get("pkt_pos", "")).strip()
                 pkt_bytes: Optional[int] = None
@@ -817,6 +888,11 @@ class HybridX265STE(nn.Module):
                         if cand_pos not in matched_positions:
                             position = cand_pos
                             pkt_bytes = cand_size
+                if pkt_bytes is None and fam in (2, 3):
+                    cand_pos = f"idx:{pf_idx}"
+                    if cand_pos in packet_by_pos and cand_pos not in matched_positions:
+                        position = cand_pos
+                        pkt_bytes = packet_by_pos[cand_pos]
                 if pkt_bytes is None or not position:
                     raise RuntimeError(
                         f"ffprobe frame {pf_idx} could not be uniquely matched to a video packet"
@@ -828,11 +904,14 @@ class HybridX265STE(nn.Module):
                     raise RuntimeError(
                         f"ffprobe frame {pf_idx} returned non-positive pkt_size={pkt_bytes}"
                     )
-                pict_t = str(pf["pict_type"]).strip()
+                pict_t = str(pf.get("pict_type", "")).strip()
                 if pict_t not in ("I", "P", "B"):
-                    raise RuntimeError(
-                        f"ffprobe frame {pf_idx} returned invalid pict_type={pict_t}"
-                    )
+                    if fam in (2, 3):
+                        pict_t = "I" if pf_idx == 0 else "P"
+                    else:
+                        raise RuntimeError(
+                            f"ffprobe frame {pf_idx} returned invalid pict_type={pict_t}"
+                        )
                 packet_sizes.append(pkt_bytes)
                 frame_bpps_list.append((pkt_bytes * 8.0) / float(h * w))
                 frame_types.append(pict_t)
@@ -1023,7 +1102,11 @@ class HybridX265STE(nn.Module):
             return recon_i, bpp_i, f_bpps_i
 
         if b > 1:
-            workers = min(b, max(2, os.cpu_count() or 4), 8)
+            workers = (
+                min(b, max(1, os.cpu_count() or 2))
+                if self.single_thread_ste
+                else min(b, max(2, os.cpu_count() or 4), 8)
+            )
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 results = list(pool.map(_encode_one, range(b)))
         else:

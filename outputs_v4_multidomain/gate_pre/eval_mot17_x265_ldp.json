@@ -1,0 +1,147 @@
+{
+  "schema_version": 3,
+  "dataset": "mot17",
+  "codec": "x265_ldp",
+  "num_clips": 20,
+  "allowed_coco_classes": [
+    1
+  ],
+  "methods": {
+    "anchor": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.22026,
+          "p_frame_bpp": 0.207257,
+          "frcnn_ap50_pct": 68.978,
+          "frcnn_ap50_95_pct": 48.61,
+          "yolov8s_ap50_pct": 67.424,
+          "yolov8s_ap50_95_pct": 48.09
+        },
+        "32": {
+          "total_bpp": 0.098693,
+          "p_frame_bpp": 0.089794,
+          "frcnn_ap50_pct": 68.721,
+          "frcnn_ap50_95_pct": 47.32,
+          "yolov8s_ap50_pct": 66.472,
+          "yolov8s_ap50_95_pct": 46.926
+        },
+        "37": {
+          "total_bpp": 0.043164,
+          "p_frame_bpp": 0.037649,
+          "frcnn_ap50_pct": 66.899,
+          "frcnn_ap50_95_pct": 43.781,
+          "yolov8s_ap50_pct": 65.216,
+          "yolov8s_ap50_95_pct": 43.873
+        },
+        "42": {
+          "total_bpp": 0.018048,
+          "p_frame_bpp": 0.014992,
+          "frcnn_ap50_pct": 62.154,
+          "frcnn_ap50_95_pct": 36.88,
+          "yolov8s_ap50_pct": 61.551,
+          "yolov8s_ap50_95_pct": 37.83
+        }
+      },
+      "bdbr_frcnn_ap50": 0.0,
+      "bdbr_frcnn_ap50_95": 0.0,
+      "bdbr_yolov8s_ap50": 0.0,
+      "bdbr_yolov8s_ap50_95": 0.0
+    },
+    "v3_mot17_full": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.180988,
+          "p_frame_bpp": 0.170545,
+          "frcnn_ap50_pct": 69.191,
+          "frcnn_ap50_95_pct": 48.396,
+          "yolov8s_ap50_pct": 67.422,
+          "yolov8s_ap50_95_pct": 48.309
+        },
+        "32": {
+          "total_bpp": 0.083989,
+          "p_frame_bpp": 0.076671,
+          "frcnn_ap50_pct": 68.382,
+          "frcnn_ap50_95_pct": 46.765,
+          "yolov8s_ap50_pct": 66.977,
+          "yolov8s_ap50_95_pct": 46.913
+        },
+        "37": {
+          "total_bpp": 0.037996,
+          "p_frame_bpp": 0.033338,
+          "frcnn_ap50_pct": 67.348,
+          "frcnn_ap50_95_pct": 43.88,
+          "yolov8s_ap50_pct": 65.17,
+          "yolov8s_ap50_95_pct": 44.547
+        },
+        "42": {
+          "total_bpp": 0.016637,
+          "p_frame_bpp": 0.013941,
+          "frcnn_ap50_pct": 63.07,
+          "frcnn_ap50_95_pct": 37.352,
+          "yolov8s_ap50_pct": 62.288,
+          "yolov8s_ap50_95_pct": 38.292
+        }
+      },
+      "bdbr_frcnn_ap50": -17.16,
+      "bdbr_frcnn_ap50_95": -10.04,
+      "bdbr_yolov8s_ap50": -19.1,
+      "bdbr_yolov8s_ap50_95": -20.14,
+      "bdbr_frcnn_ap50_ci95": [
+        -34.536048799966,
+        2.0201428793340668
+      ],
+      "bdbr_yolov8s_ap50_ci95": [
+        -36.409050841124476,
+        4.4885913946795295
+      ]
+    },
+    "v4_resnet18_iwa": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.145115,
+          "p_frame_bpp": 0.137436,
+          "frcnn_ap50_pct": 68.997,
+          "frcnn_ap50_95_pct": 48.33,
+          "yolov8s_ap50_pct": 67.114,
+          "yolov8s_ap50_95_pct": 47.81
+        },
+        "32": {
+          "total_bpp": 0.067959,
+          "p_frame_bpp": 0.062542,
+          "frcnn_ap50_pct": 68.749,
+          "frcnn_ap50_95_pct": 47.023,
+          "yolov8s_ap50_pct": 66.819,
+          "yolov8s_ap50_95_pct": 46.74
+        },
+        "37": {
+          "total_bpp": 0.030736,
+          "p_frame_bpp": 0.027213,
+          "frcnn_ap50_pct": 66.672,
+          "frcnn_ap50_95_pct": 43.399,
+          "yolov8s_ap50_pct": 65.113,
+          "yolov8s_ap50_95_pct": 43.799
+        },
+        "42": {
+          "total_bpp": 0.013668,
+          "p_frame_bpp": 0.011629,
+          "frcnn_ap50_pct": 62.462,
+          "frcnn_ap50_95_pct": 36.304,
+          "yolov8s_ap50_pct": 62.311,
+          "yolov8s_ap50_95_pct": 37.24
+        }
+      },
+      "bdbr_frcnn_ap50": -25.19,
+      "bdbr_frcnn_ap50_95": -22.74,
+      "bdbr_yolov8s_ap50": -31.42,
+      "bdbr_yolov8s_ap50_95": -25.44,
+      "bdbr_frcnn_ap50_ci95": [
+        -46.94687429114579,
+        -1.4103457091995708
+      ],
+      "bdbr_yolov8s_ap50_ci95": [
+        -59.254517443966826,
+        1.208031579559443
+      ]
+    }
+  }
+}

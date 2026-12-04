@@ -22,11 +22,16 @@ outputs_kaggle_pool/*
 outputs_kaggle_pool_full/
 outputs_kaggle_pool_poc/
 outputs_kaggle_disjoint/*.log
+*.log
+outputs_v4_multidomain/mini_pilot_v4/
+outputs_v4_multidomain/pilot_v4_full/
+outputs_*/kaggle_*_pull/
 
 # Datasets & raw media artifacts
 data/
 *.pt
 !release_ckpts/*.pt
+!release_ckpts_v4/*.pt
 *.pth
 *.hevc
 *.264

@@ -1,0 +1,256 @@
+{
+  "schema_version": 3,
+  "dataset": "kitti_mots",
+  "codec": "x265_ldp",
+  "num_clips": 90,
+  "methods": {
+    "anchor": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.336393,
+          "maskrcnn_mask_ap50_pct": 75.32,
+          "maskrcnn_mask_ap50_95_pct": 37.43,
+          "maskrcnn_car_ap50_pct": 90.43,
+          "maskrcnn_pedestrian_ap50_pct": 60.21,
+          "yolov8s_seg_mask_ap50_pct": 61.9,
+          "yolov8s_seg_mask_ap50_95_pct": 31.86,
+          "yolov8s_seg_car_ap50_pct": 83.3,
+          "yolov8s_seg_pedestrian_ap50_pct": 40.5
+        },
+        "32": {
+          "total_bpp": 0.160319,
+          "maskrcnn_mask_ap50_pct": 67.54,
+          "maskrcnn_mask_ap50_95_pct": 32.62,
+          "maskrcnn_car_ap50_pct": 86.97,
+          "maskrcnn_pedestrian_ap50_pct": 48.11,
+          "yolov8s_seg_mask_ap50_pct": 55.79,
+          "yolov8s_seg_mask_ap50_95_pct": 28.6,
+          "yolov8s_seg_car_ap50_pct": 79.68,
+          "yolov8s_seg_pedestrian_ap50_pct": 31.89
+        },
+        "37": {
+          "total_bpp": 0.074216,
+          "maskrcnn_mask_ap50_pct": 52.63,
+          "maskrcnn_mask_ap50_95_pct": 24.96,
+          "maskrcnn_car_ap50_pct": 77.18,
+          "maskrcnn_pedestrian_ap50_pct": 28.09,
+          "yolov8s_seg_mask_ap50_pct": 43.03,
+          "yolov8s_seg_mask_ap50_95_pct": 21.39,
+          "yolov8s_seg_car_ap50_pct": 68.31,
+          "yolov8s_seg_pedestrian_ap50_pct": 17.75
+        },
+        "42": {
+          "total_bpp": 0.031732,
+          "maskrcnn_mask_ap50_pct": 30.99,
+          "maskrcnn_mask_ap50_95_pct": 13.68,
+          "maskrcnn_car_ap50_pct": 51.39,
+          "maskrcnn_pedestrian_ap50_pct": 10.58,
+          "yolov8s_seg_mask_ap50_pct": 24.96,
+          "yolov8s_seg_mask_ap50_95_pct": 11.81,
+          "yolov8s_seg_car_ap50_pct": 45.12,
+          "yolov8s_seg_pedestrian_ap50_pct": 4.81
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": 0.0,
+      "bdbr_maskrcnn_mask_ap50_95": 0.0,
+      "bdbr_maskrcnn_car_ap50": 0.0,
+      "bdbr_maskrcnn_pedestrian_ap50": 0.0,
+      "bdbr_yolov8s_seg_mask_ap50": 0.0,
+      "bdbr_yolov8s_seg_mask_ap50_95": 0.0,
+      "bdbr_yolov8s_seg_car_ap50": 0.0,
+      "bdbr_yolov8s_seg_pedestrian_ap50": 0.0
+    },
+    "v3_mot17_full": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.319081,
+          "maskrcnn_mask_ap50_pct": 75.84,
+          "maskrcnn_mask_ap50_95_pct": 37.56,
+          "maskrcnn_car_ap50_pct": 90.75,
+          "maskrcnn_pedestrian_ap50_pct": 60.94,
+          "yolov8s_seg_mask_ap50_pct": 62.05,
+          "yolov8s_seg_mask_ap50_95_pct": 31.54,
+          "yolov8s_seg_car_ap50_pct": 83.19,
+          "yolov8s_seg_pedestrian_ap50_pct": 40.9
+        },
+        "32": {
+          "total_bpp": 0.15542,
+          "maskrcnn_mask_ap50_pct": 68.44,
+          "maskrcnn_mask_ap50_95_pct": 33.15,
+          "maskrcnn_car_ap50_pct": 87.12,
+          "maskrcnn_pedestrian_ap50_pct": 49.76,
+          "yolov8s_seg_mask_ap50_pct": 56.22,
+          "yolov8s_seg_mask_ap50_95_pct": 28.18,
+          "yolov8s_seg_car_ap50_pct": 78.9,
+          "yolov8s_seg_pedestrian_ap50_pct": 33.54
+        },
+        "37": {
+          "total_bpp": 0.073568,
+          "maskrcnn_mask_ap50_pct": 53.62,
+          "maskrcnn_mask_ap50_95_pct": 25.51,
+          "maskrcnn_car_ap50_pct": 76.71,
+          "maskrcnn_pedestrian_ap50_pct": 30.53,
+          "yolov8s_seg_mask_ap50_pct": 43.32,
+          "yolov8s_seg_mask_ap50_95_pct": 22.22,
+          "yolov8s_seg_car_ap50_pct": 68.69,
+          "yolov8s_seg_pedestrian_ap50_pct": 17.96
+        },
+        "42": {
+          "total_bpp": 0.032179,
+          "maskrcnn_mask_ap50_pct": 33.17,
+          "maskrcnn_mask_ap50_95_pct": 15.12,
+          "maskrcnn_car_ap50_pct": 53.64,
+          "maskrcnn_pedestrian_ap50_pct": 12.7,
+          "yolov8s_seg_mask_ap50_pct": 25.16,
+          "yolov8s_seg_mask_ap50_95_pct": 12.42,
+          "yolov8s_seg_car_ap50_pct": 46.04,
+          "yolov8s_seg_pedestrian_ap50_pct": 4.29
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": -6.58,
+      "bdbr_maskrcnn_mask_ap50_95": -7.07,
+      "bdbr_maskrcnn_car_ap50": -0.1,
+      "bdbr_maskrcnn_pedestrian_ap50": -10.21,
+      "bdbr_yolov8s_seg_mask_ap50": -3.04,
+      "bdbr_yolov8s_seg_mask_ap50_95": -4.35,
+      "bdbr_yolov8s_seg_car_ap50": -1.08,
+      "bdbr_yolov8s_seg_pedestrian_ap50": -5.54,
+      "bdbr_maskrcnn_mask_ap50_ci95": [
+        -11.558428363101331,
+        -1.8070580419444426
+      ],
+      "bdbr_yolov8s_seg_mask_ap50_ci95": [
+        -12.181400084268686,
+        5.3991357234790955
+      ]
+    },
+    "v4_resnet18_full": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.096264,
+          "maskrcnn_mask_ap50_pct": 75.22,
+          "maskrcnn_mask_ap50_95_pct": 36.58,
+          "maskrcnn_car_ap50_pct": 89.42,
+          "maskrcnn_pedestrian_ap50_pct": 61.02,
+          "yolov8s_seg_mask_ap50_pct": 61.98,
+          "yolov8s_seg_mask_ap50_95_pct": 31.15,
+          "yolov8s_seg_car_ap50_pct": 82.39,
+          "yolov8s_seg_pedestrian_ap50_pct": 41.58
+        },
+        "32": {
+          "total_bpp": 0.051801,
+          "maskrcnn_mask_ap50_pct": 67.19,
+          "maskrcnn_mask_ap50_95_pct": 31.89,
+          "maskrcnn_car_ap50_pct": 85.85,
+          "maskrcnn_pedestrian_ap50_pct": 48.53,
+          "yolov8s_seg_mask_ap50_pct": 54.22,
+          "yolov8s_seg_mask_ap50_95_pct": 27.43,
+          "yolov8s_seg_car_ap50_pct": 77.23,
+          "yolov8s_seg_pedestrian_ap50_pct": 31.22
+        },
+        "37": {
+          "total_bpp": 0.027069,
+          "maskrcnn_mask_ap50_pct": 52.04,
+          "maskrcnn_mask_ap50_95_pct": 23.87,
+          "maskrcnn_car_ap50_pct": 74.08,
+          "maskrcnn_pedestrian_ap50_pct": 30.0,
+          "yolov8s_seg_mask_ap50_pct": 41.75,
+          "yolov8s_seg_mask_ap50_95_pct": 21.08,
+          "yolov8s_seg_car_ap50_pct": 68.12,
+          "yolov8s_seg_pedestrian_ap50_pct": 15.38
+        },
+        "42": {
+          "total_bpp": 0.014142,
+          "maskrcnn_mask_ap50_pct": 29.67,
+          "maskrcnn_mask_ap50_95_pct": 13.12,
+          "maskrcnn_car_ap50_pct": 49.55,
+          "maskrcnn_pedestrian_ap50_pct": 9.79,
+          "yolov8s_seg_mask_ap50_pct": 23.95,
+          "yolov8s_seg_mask_ap50_95_pct": 11.23,
+          "yolov8s_seg_car_ap50_pct": 44.13,
+          "yolov8s_seg_pedestrian_ap50_pct": 3.78
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": -62.78,
+      "bdbr_maskrcnn_mask_ap50_95": -60.83,
+      "bdbr_maskrcnn_car_ap50": -56.96,
+      "bdbr_maskrcnn_pedestrian_ap50": -66.0,
+      "bdbr_yolov8s_seg_mask_ap50": -61.29,
+      "bdbr_yolov8s_seg_mask_ap50_95": -60.93,
+      "bdbr_yolov8s_seg_car_ap50": -60.23,
+      "bdbr_yolov8s_seg_pedestrian_ap50": -62.51,
+      "bdbr_maskrcnn_mask_ap50_ci95": [
+        -65.796106105504,
+        -59.34517555616713
+      ],
+      "bdbr_yolov8s_seg_mask_ap50_ci95": [
+        -65.56811454553859,
+        -56.79142977192019
+      ]
+    },
+    "v4_resnet18_iwa": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.147694,
+          "maskrcnn_mask_ap50_pct": 73.01,
+          "maskrcnn_mask_ap50_95_pct": 34.93,
+          "maskrcnn_car_ap50_pct": 88.4,
+          "maskrcnn_pedestrian_ap50_pct": 57.62,
+          "yolov8s_seg_mask_ap50_pct": 58.59,
+          "yolov8s_seg_mask_ap50_95_pct": 29.42,
+          "yolov8s_seg_car_ap50_pct": 80.18,
+          "yolov8s_seg_pedestrian_ap50_pct": 36.99
+        },
+        "32": {
+          "total_bpp": 0.070822,
+          "maskrcnn_mask_ap50_pct": 63.27,
+          "maskrcnn_mask_ap50_95_pct": 29.4,
+          "maskrcnn_car_ap50_pct": 82.37,
+          "maskrcnn_pedestrian_ap50_pct": 44.18,
+          "yolov8s_seg_mask_ap50_pct": 49.91,
+          "yolov8s_seg_mask_ap50_95_pct": 24.86,
+          "yolov8s_seg_car_ap50_pct": 73.6,
+          "yolov8s_seg_pedestrian_ap50_pct": 26.22
+        },
+        "37": {
+          "total_bpp": 0.032335,
+          "maskrcnn_mask_ap50_pct": 45.94,
+          "maskrcnn_mask_ap50_95_pct": 20.84,
+          "maskrcnn_car_ap50_pct": 66.76,
+          "maskrcnn_pedestrian_ap50_pct": 25.11,
+          "yolov8s_seg_mask_ap50_pct": 35.39,
+          "yolov8s_seg_mask_ap50_95_pct": 17.57,
+          "yolov8s_seg_car_ap50_pct": 60.73,
+          "yolov8s_seg_pedestrian_ap50_pct": 10.04
+        },
+        "42": {
+          "total_bpp": 0.016827,
+          "maskrcnn_mask_ap50_pct": 25.36,
+          "maskrcnn_mask_ap50_95_pct": 10.95,
+          "maskrcnn_car_ap50_pct": 42.61,
+          "maskrcnn_pedestrian_ap50_pct": 8.1,
+          "yolov8s_seg_mask_ap50_pct": 19.76,
+          "yolov8s_seg_mask_ap50_95_pct": 9.27,
+          "yolov8s_seg_car_ap50_pct": 37.09,
+          "yolov8s_seg_pedestrian_ap50_pct": 2.42
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": -41.62,
+      "bdbr_maskrcnn_mask_ap50_95": -37.31,
+      "bdbr_maskrcnn_car_ap50": -30.32,
+      "bdbr_maskrcnn_pedestrian_ap50": -48.14,
+      "bdbr_yolov8s_seg_mask_ap50": -34.48,
+      "bdbr_yolov8s_seg_mask_ap50_95": -33.66,
+      "bdbr_yolov8s_seg_car_ap50": -33.78,
+      "bdbr_yolov8s_seg_pedestrian_ap50": -35.19,
+      "bdbr_maskrcnn_mask_ap50_ci95": [
+        -45.27956358179984,
+        -37.122190176928655
+      ],
+      "bdbr_yolov8s_seg_mask_ap50_ci95": [
+        -39.729011307211856,
+        -29.353434836128304
+      ]
+    }
+  }
+}

@@ -622,12 +622,17 @@ class FrozenFPNDetectorTeacher(nn.Module):
                     if c_id in COCO91_TO_YOLO80
                 ] or [0]
                 yolo_to_coco = {v: k for k, v in COCO91_TO_YOLO80.items()}
-                yolo_imgsz = (h, w) if (h % 32 == 0 and w % 32 == 0) else max(h, w)
+                pad_h = (32 - (h % 32)) % 32
+                pad_w = (32 - (w % 32)) % 32
+                yolo_imgsz = (h + pad_h, w + pad_w)
                 yolo_res = []
                 for st_y in range(0, recon_flat.shape[0], 8):
+                    sub_y = torch.clamp(recon_flat[st_y : st_y + 8], 0.0, 1.0)
+                    if pad_h > 0 or pad_w > 0:
+                        sub_y = F.pad(sub_y, (0, pad_w, 0, pad_h), mode="replicate")
                     yolo_res.extend(
                         self.yolo_wrapper.predict(
-                            source=torch.clamp(recon_flat[st_y : st_y + 8], 0.0, 1.0),
+                            source=sub_y,
                             imgsz=yolo_imgsz,
                             conf=0.01,
                             classes=yolo_classes,
@@ -635,7 +640,11 @@ class FrozenFPNDetectorTeacher(nn.Module):
                         )
                     )
                 for r_y in yolo_res:
-                    clip_yolo_pred_boxes.append(r_y.boxes.xyxy.detach().cpu())
+                    bx_y = r_y.boxes.xyxy.detach().cpu().clone()
+                    if pad_h > 0 or pad_w > 0:
+                        bx_y[:, 0::2] = bx_y[:, 0::2].clamp(0.0, float(w))
+                        bx_y[:, 1::2] = bx_y[:, 1::2].clamp(0.0, float(h))
+                    clip_yolo_pred_boxes.append(bx_y)
                     clip_yolo_pred_scores.append(r_y.boxes.conf.detach().cpu())
                     y_cls = r_y.boxes.cls.detach().cpu().long()
                     mapped_cls = torch.tensor(
