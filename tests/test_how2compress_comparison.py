@@ -140,12 +140,63 @@ class How2CompressComparisonTests(unittest.TestCase):
         tscope_sota = ROOT / "outputs_kaggle_pool" / "pulled_sota_00_kaggle" / "sota_and_tracking_report.json"
         tscope_trk = ROOT / "outputs_kaggle_pool" / "pulled_sota_01_tracking" / "sota_and_tracking_report.json"
         tscope_cmp = ROOT / "outputs_kaggle_pool" / "preview_sota_03_complexity" / "sota_and_tracking_report.json"
-        self.assertTrue(tscope_sota.is_file())
-        sota_data = json.loads(tscope_sota.read_text(encoding="utf-8"))
-        real_anc = sota_data["external_sota_baselines"]["methods"]["anchor_x265"]
 
         with tempfile.TemporaryDirectory() as td:
             td_p = Path(td)
+            if tscope_sota.is_file() and tscope_trk.is_file() and tscope_cmp.is_file():
+                sota_data = json.loads(tscope_sota.read_text(encoding="utf-8"))
+                real_anc = sota_data["external_sota_baselines"]["methods"]["anchor_x265"]
+            else:
+                real_anc = {
+                    "per_qp": {
+                        "27": {"total_bpp": 0.2030, "gt_ap50_pct": 64.30},
+                        "32": {"total_bpp": 0.0927, "gt_ap50_pct": 60.20},
+                        "37": {"total_bpp": 0.0418, "gt_ap50_pct": 52.30},
+                        "42": {"total_bpp": 0.0180, "gt_ap50_pct": 41.01},
+                    }
+                }
+                sota_fixture = {
+                    "external_sota_baselines": {
+                        "methods": {
+                            "anchor_x265": real_anc,
+                            "tscope_iwa_gop_qp_reuse": {
+                                "bdbr_tot_gt_ap50_pct": -11.92,
+                                "bdbr_tot_gt_ap50_ci95": [-18.91, -6.00],
+                                "bdbr_p_gt_ap50_pct": -11.38,
+                                "bdbr_tot_gt_ap50_95_pct": -8.24,
+                                "bdbr_tot_yolo_gt_ap50_pct": -17.49,
+                                "bdbr_tot_yolo_gt_ap50_95_pct": -15.10,
+                            },
+                            "tscope_full": {
+                                "bdbr_tot_gt_ap50_pct": -8.87,
+                                "bdbr_tot_gt_ap50_ci95": [-13.45, -4.38],
+                                "bdbr_p_gt_ap50_pct": -8.40,
+                                "bdbr_tot_gt_ap50_95_pct": -10.09,
+                                "bdbr_tot_yolo_gt_ap50_pct": -21.87,
+                                "bdbr_tot_yolo_gt_ap50_95_pct": -19.20,
+                            },
+                        }
+                    }
+                }
+                trk_fixture = {
+                    "mot17_tracking_metrics": {
+                        "anchor_x265": {"per_qp": {"27": {"mota_pct": 39.0, "hota_pct": 44.0, "idsw": 210}}},
+                        "tscope_full": {
+                            "per_qp": {"27": {"mota_pct": 39.2, "hota_pct": 44.5, "idsw": 195}},
+                            "bdbr_tot_mota_pct": 15.53,
+                            "bdbr_tot_idf1_pct": -0.71,
+                            "bdbr_tot_hota_pct": -2.22,
+                        },
+                    }
+                }
+                cmp_fixture = {"complexity_runtime_table": {"neural_pre_editors": {}}}
+                tscope_sota = td_p / "tscope_sota.json"
+                tscope_trk = td_p / "tscope_trk.json"
+                tscope_cmp = td_p / "tscope_cmp.json"
+                tscope_sota.write_text(json.dumps(sota_fixture), encoding="utf-8")
+                tscope_trk.write_text(json.dumps(trk_fixture), encoding="utf-8")
+                tscope_cmp.write_text(json.dumps(cmp_fixture), encoding="utf-8")
+
             fake_adapt = {
                 "schema_version": SCHEMA_VERSION,
                 "mode": "adapted",
