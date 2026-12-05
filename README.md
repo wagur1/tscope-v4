@@ -7,7 +7,7 @@
 - **Đối chứng `How2Compress` (ACM MM '25) & Instance Segmentation (nền v3):** [`HOW2COMPRESS_VS_TSCOPE_REPORT.md`](./outputs_how2compress_vs_tscope/HOW2COMPRESS_VS_TSCOPE_REPORT.md) | [`INSTANCE_SEGMENTATION_REPORT.md`](./outputs_instance_segmentation/INSTANCE_SEGMENTATION_REPORT.md)
 - **Kiểm chứng độc lập `Official SCOPE` (COCO 5.000 ảnh JPEG -> Cầu nối Video HEVC):** [`docs/scope_jpeg_verification/`](./docs/scope_jpeg_verification/) ([`PDF`](./docs/scope_jpeg_verification/BAO_CAO_KIEM_CHUNG_SCOPE_JPEG.pdf) | [`Script`](./scripts/verify_official_scope_jpeg.py))
 - **Trọng số & Bản thảo v3 Preprint:** [`release_ckpts/`](./release_ckpts/) | [`docs/V3_Q1_BENCHMARK_REPORT.md`](./docs/V3_Q1_BENCHMARK_REPORT.md) | [`paper/main.pdf`](./paper/main.pdf) ([`EN`](./paper/main.tex)) | [`paper/main_vi.pdf`](./paper/main_vi.pdf) ([`VI`](./paper/main_vi.tex))
-- **Kiểm thử tự động:** `70 passed, 11 subtests passed` (`python -m pytest tests -q`)
+- **Kiểm thử tự động:** `71 passed, 11 subtests passed` (`python -m pytest tests -q`)
 
 ![T-SCOPE v4 Multi-Domain & Dual-Mode Pipeline](./docs/figures/fig_v4_pipeline_overview.png)
 
@@ -89,16 +89,18 @@ Tất cả 6 mô hình đều được huấn luyện trọn `16` epoch (`800` c
 
 So sánh 2 chế độ bán điểm của **T-SCOPE v4** với `Direct libx265 Anchor`, `Official SCOPE` (`miccunifi/SCOPE`) và `How2Compress` (`ACM MM '25`, cả bản gốc bridge 70/30 lẫn bản adapted chống rò rỉ dữ liệu):
 
-| Method | MOT17 FR50 *(51c)* | MOT17 YO50 *(51c)* | MOT20 FR50 *(30c)* | MOT20 YO50 *(30c)* | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 *(40c)* | VisDrone HOTA | KITTI FR50 *(20c)* | KITTI YO50 *(20c)* | KITTI HOTA | DETRAC FR50 *(40c)* | DETRAC HOTA |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Direct libx265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
-| `Official SCOPE` *(arXiv '26)* | +2.11% | -3.43% | -2.57% | +7.24% | +9.31% | -5.30% | +5.55% | -6.00% | -27.70% | -3.80% | -14.01% | -4.81% | -0.89% |
-| `How2Compress-Adapted` *(Disjoint)* | +0.46% | +1.65% | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
-| `How2Compress-Orig` *(70/30 Bridge)* | -12.41% | -7.01% | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
-| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -22.34% | -24.99% | -18.71% | -16.49% | -11.61% | -27.43% | -34.72% | -35.30% | -16.61% | -17.98% | -35.91% | -8.12% | **-36.87%** |
-| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** | **-34.94%** | **-24.56%** | **-19.58%** | **-19.97%** | **-42.94%** | **-44.07%** | **-40.95%** | **-52.22%** | **-49.87%** | **-61.74%** | **-27.07%** | -34.20% |
+![8-Benchmark Multi-Domain RD Curves](./docs/figures/fig_v4_rd_curves_multidomain.png)
 
-*Ghi chú: Số liệu `MOT17` của T-SCOPE (`gate_eval`) và `How2Compress` đo trên đủ 51 clip held-out (`1,632` frames); `Official SCOPE YO50` trên `MOT17` từ lượt đo 20 clip đa detector.*
+| Method | MOT17 FR50 *(51c)* | MOT17 YO50 *(51c)* | MOT17 HOTA | MOT20 FR50 *(30c)* | MOT20 YO50 *(30c)* | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 *(40c)* | VisDrone HOTA | KITTI FR50 *(20c)* | KITTI YO50 *(20c)* | KITTI HOTA | DETRAC FR50 *(40c)* | DETRAC HOTA |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct libx265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `Official SCOPE` *(arXiv '26)* | +0.34% | +3.22% | +1.59% | -2.57% | +7.24% | +9.31% | -5.30% | +5.55% | -6.00% | -27.70% | -3.80% | -14.01% | -4.81% | -0.89% |
+| `How2Compress-Adapted` *(Disjoint)* | +0.46% | +1.65% | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| `How2Compress-Orig` *(70/30 Bridge)* | -12.41% | -7.01% | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -22.34% | -24.99% | -20.89% | -18.71% | -16.49% | -11.61% | -27.43% | -34.72% | -35.30% | -16.61% | -17.98% | -35.91% | -8.12% | **-36.87%** |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** | **-34.94%** | **-31.65%** | **-24.56%** | **-19.58%** | **-19.97%** | **-42.94%** | **-44.07%** | **-40.95%** | **-52.22%** | **-49.87%** | **-61.74%** | **-27.07%** | -34.20% |
+
+*Ghi chú: Toàn bộ số liệu `MOT17` (`T-SCOPE`, `Official SCOPE`, `How2Compress`) được thống nhất trên cùng **51 clip** held-out (`MOT17-11` + `MOT17-13`, `1,632` frames).*
 
 ### 3.2. Bảng II — Tổng quát hóa Zero-Shot qua 5 kiến trúc Detector khác họ (`x265_ldp`)
 
@@ -107,11 +109,11 @@ So sánh 2 chế độ bán điểm của **T-SCOPE v4** với `Direct libx265 A
 | Method | M17 FRCNN | M17 YOLOv8s | M17 RT-DETR | M17 RetinaNet | M17 FCOS | M20 FRCNN | M20 YOLOv8s | M20 RT-DETR | M20 RetinaNet | M20 FCOS |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `Direct libx265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
-| `Official SCOPE` *(arXiv '26)* | -1.01% | -3.43% | -7.21% | +0.76% | -3.15% | -2.57% | +7.24% | +1.11% | -3.44% | -2.73% |
-| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -21.44% | -27.91% | -15.50% | -14.90% | -19.82% | -18.71% | -16.49% | -18.81% | -13.31% | -17.84% |
-| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-30.54%** | **-44.04%** | **-36.39%** | **-24.08%** | **-31.77%** | **-24.56%** | **-19.58%** | **-24.50%** | **-20.52%** | **-23.77%** |
+| `Official SCOPE` *(arXiv '26)* | +0.34% | +3.22% | +2.97% | +0.06% | -1.25% | -2.57% | +7.24% | +1.11% | -3.44% | -2.73% |
+| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -22.34% | -24.99% | -22.05% | -18.49% | -22.19% | -18.71% | -16.49% | -18.81% | -13.31% | -17.84% |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** | **-34.94%** | **-30.12%** | **-31.49%** | **-34.70%** | **-24.56%** | **-19.58%** | **-24.50%** | **-20.52%** | **-23.77%** |
 
-*(Kết quả đo trên `MOT17` 20 clip và `MOT20` 30 clip đông người.)*
+*(Kết quả đo trên `MOT17` 51 clip và `MOT20` 30 clip đông người.)*
 
 ### 3.3. Bảng III — Phân đoạn Thực thể Nhãn Thật (`Real-GT Instance Segmentation`, `x265_ldp`)
 
@@ -126,13 +128,17 @@ So sánh 2 chế độ bán điểm của **T-SCOPE v4** với `Direct libx265 A
 
 > *Trên chuỗi camera cầm tay rung lắc mạnh (`MOTS20-11`), `T-SCOPE IWA` vẫn vượt `Official SCOPE` ở ngưỡng khắt khe `AP@[.5:.95]` (`-9.38%` vs. `-1.99%` Mask R-CNN; `-11.90%` vs. `+1.42%` YOLOv8s-seg), trong khi `T-SCOPE Full` kích hoạt đầy đủ MC + ConvGRU đạt **`-19.10%` MR50 / `-28.38%` YO50**.*
 
-### 3.4. Bảng IV — Tổng quát hóa Đa Codec (`HEVC x265`, `H.264 x264`, Zero-Shot `VP9` & `SVT-AV1`)
+### 3.4. Bảng IV — Tổng quát hóa Đa Codec (`HEVC LDP/RA B=4`, `H.264`, Zero-Shot `VP9` & `SVT-AV1`)
 
-| Method | KM-x265 MR50 *(90c)* | KM-x265 YO50 | KM-x264 MR50 *(30c)* | KM-x264 YO50 | M17-x265 FR50 *(51c)* | M17-x265 YO50 | M17-VP9 FR50 *(25c)* | M17-VP9 YO50 | M17-AV1 FR50 *(12c)* | M17-AV1 YO50 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Direct Standard Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
-| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -39.29% | -33.33% | -35.52% | -32.84% | -22.34% | -24.99% | -19.09% | -16.22% | **-53.18%** | -31.28% |
-| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-62.22%** | **-60.66%** | **-51.60%** | **-49.58%** | **-31.83%** | **-34.94%** | **-46.58%** | **-48.28%** | -37.82% | **-37.82%** |
+![Cross-Codec and Random-Access RD Curves](./docs/figures/fig_v4_crosscodec_rd_curves.png)
+
+| Method | KM-x265 MR50 *(90c)* | KM-x265 YO50 | KM-x264 MR50 *(30c)* | KM-x264 YO50 | M17-x265 LDP FR50 *(51c)* | M17-x265 LDP YO50 | M17-x265 RA FR50 *(30c)* | M17-x265 RA YO50 | M17-VP9 FR50 *(25c)* | M17-VP9 YO50 | M17-AV1 FR50 *(25c)* | M17-AV1 YO50 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct Standard Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| **`T-SCOPE IWA` *(Ours, >198 FPS)*** | -39.29% | -33.33% | -35.52% | -32.84% | -22.34% | -24.99% | -22.80% | -22.81% | -19.09% | -16.22% | -53.12% | -3.03% |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-62.22%** | **-60.66%** | **-51.60%** | **-49.58%** | **-31.83%** | **-34.94%** | **-33.15%** | **-33.63%** | **-46.58%** | **-48.28%** | **-58.23%** | **-27.84%** |
+
+*Ghi chú: T-SCOPE tổng quát hóa zero-shot sang cả **HEVC Random Access (`B=4`, 30 clip)**, **`VP9` (`25` clip)** và **`SVT-AV1` (`25` clip)** mà không cần tinh chỉnh lại trọng số.*
 
 ### 3.5. Bảng V — Hiệu năng Đa phân giải (`384p -> 1080p` trên NVIDIA RTX PRO 6000 Blackwell)
 
@@ -143,20 +149,82 @@ So sánh 2 chế độ bán điểm của **T-SCOPE v4** với `Direct libx265 A
 | `720p` (`1280×720`) | 26.57 | 37.64 | 463.35 | **2.38** | **419.25** | **15.28** | **11.14×** | **30.33×** |
 | `1080p` (`1920×1088`) | 66.23 | 15.10 | 1050.27 | **5.05** | **198.04** | **34.63** | **13.12×** | **30.33×** |
 
+*(Bảng V chỉ đo thuần thông lượng, độ trễ suy luận và `GMACs/f` qua toàn bộ GOP-32 ở 4 độ phân giải `384p–1080p`.)*
+
 ### 3.6. Bảng VI — Bảng Ablation Gộp (So sánh Kiến trúc, Dữ liệu & Từng Thành phần)
 
-Gom gọn toàn bộ 8 biến thể huấn luyện (`v3_mot17`, `v3_unet_multidomain`, `v4_resnet18_spatial_only`, `v4_resnet18_wo_ctu`, `T-SCOPE IWA`, `T-SCOPE Full`) trên 12 cột chuẩn `x265_ldp`:
+![5-Detector Zero-Shot and 8-Variant Ablation](./docs/figures/fig_v4_detectors_and_ablation.png)
 
-| Variant | M17 FR50 | M17 YO50 | M20 FR50 | M20 YO50 | VD FR50 | VD YO50 | KITTI FR50 | KITTI HOTA | KM MR50 | KM YO50 | DAVIS J&F | MOTS20 MR50 |
+Gom gọn toàn bộ 8 biến thể huấn luyện (`v3_mot17`, `v3_unet_multidomain`, `v4_resnet18_spatial_only`, `v4_resnet18_wo_ctu`, `T-SCOPE IWA`, `T-SCOPE Full`) trên 12 cột chuẩn `x265_ldp` (MOT17 thống nhất 51 clip):
+
+| Variant | M17 FR50 *(51c)* | M17 YO50 *(51c)* | M20 FR50 | M20 YO50 | VD FR50 | VD YO50 | KITTI FR50 | KITTI HOTA | KM MR50 | KM YO50 | DAVIS J&F | MOTS20 MR50 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `v3_mot17_full` *(U-Net, MOT17-only)* | -17.69% | -24.44% | -12.60% | -11.44% | +0.42% | -7.59% | -10.61% | -11.84% | -5.52% | -3.88% | -8.79% | -8.37% |
-| `v3_mot17_iwa` *(U-Net IWA, MOT17-only)* | -8.29% | -26.02% | -9.19% | -7.13% | +14.22% | +7.25% | -13.40% | -9.31% | -5.08% | -2.84% | -2.91% | -11.49% |
-| `v3_unet_md_full` *(U-Net, Multi-Domain)* | -5.92% | -14.63% | -14.22% | -11.61% | -14.44% | -19.07% | -37.50% | -53.54% | -52.85% | -52.43% | -19.64% | -17.10% |
-| `v3_unet_md_iwa` *(U-Net IWA, Multi-Domain)* | -10.51% | -7.85% | -6.00% | -6.48% | +5.56% | +2.24% | -23.05% | -24.09% | -35.70% | -31.54% | -5.55% | -14.29% |
-| `v4_resnet18_spatial_only` *(w/o MC+GRU)* | -21.95% | -41.36% | -24.00% | -18.81% | -38.08% | -34.13% | -37.80% | -42.88% | -43.64% | -42.17% | -22.97% | -2.37% |
-| `v4_resnet18_wo_ctu` *(w/o CTU ΔQP STE)* | -19.89% | -27.17% | -23.97% | **-20.29%** | -39.01% | -34.28% | -44.44% | -47.82% | -50.73% | -46.78% | -23.76% | -4.47% |
-| **`T-SCOPE IWA` *(v4, >198 FPS)*** | -21.44% | -27.91% | -18.71% | -16.49% | -27.43% | -34.72% | -16.61% | -35.91% | -39.29% | -33.33% | -13.07% | +3.96% |
-| **`T-SCOPE Full` *(v4, Complete)*** | **-30.54%** | **-44.04%** | **-24.56%** | -19.58% | **-42.94%** | **-44.07%** | **-52.22%** | **-61.74%** | **-62.22%** | **-60.66%** | **-30.06%** | **-19.10%** |
+| `v3_mot17_full` *(U-Net, MOT17-only)* | -13.22% | -24.67% | -12.60% | -11.44% | +0.42% | -7.59% | -10.61% | -11.84% | -5.52% | -3.88% | -8.79% | -8.37% |
+| `v3_mot17_iwa` *(U-Net IWA, MOT17-only)* | -9.27% | -13.77% | -9.19% | -7.13% | +14.22% | +7.25% | -13.40% | -9.31% | -5.08% | -2.84% | -2.91% | -11.49% |
+| `v3_unet_md_full` *(U-Net, Multi-Domain)* | -14.93% | -21.39% | -14.22% | -11.61% | -14.44% | -19.07% | -37.50% | -53.54% | -52.85% | -52.43% | -19.64% | -17.10% |
+| `v3_unet_md_iwa` *(U-Net IWA, Multi-Domain)* | -7.22% | -12.05% | -6.00% | -6.48% | +5.56% | +2.24% | -23.05% | -24.09% | -35.70% | -31.54% | -5.55% | -14.29% |
+| `v4_resnet18_spatial_only` *(w/o MC+GRU)* | -22.93% | -28.80% | -24.00% | -18.81% | -38.08% | -34.13% | -37.80% | -42.88% | -43.64% | -42.17% | -22.97% | -2.37% |
+| `v4_resnet18_wo_ctu` *(w/o CTU ΔQP STE)* | -27.79% | -33.71% | -23.97% | **-20.29%** | -39.01% | -34.28% | -44.44% | -47.82% | -50.73% | -46.78% | -23.76% | -4.47% |
+| **`T-SCOPE IWA` *(v4, >198 FPS)*** | -22.34% | -24.99% | -18.71% | -16.49% | -27.43% | -34.72% | -16.61% | -35.91% | -39.29% | -33.33% | -13.07% | +3.96% |
+| **`T-SCOPE Full` *(v4, Complete)*** | **-31.83%** | **-34.94%** | **-24.56%** | -19.58% | **-42.94%** | **-44.07%** | **-52.22%** | **-61.74%** | **-62.22%** | **-60.66%** | **-30.06%** | **-19.10%** |
+
+### 3.7. Bảng VII — Điểm vận hành ByteTrack MOT thô tại `CRF 32` & `CRF 37` (`x265_ldp`)
+
+Báo cáo song hành giá trị `MOTA / IDF1 / HOTA` và bitrate `bpp` thực tế để giải thích minh bạch các ca BD-BR biên của tracking:
+
+| Dataset | Method | CRF 32 `bpp` | CRF 32 `MOTA / IDF1 / HOTA` | CRF 37 `bpp` | CRF 37 `MOTA / IDF1 / HOTA` |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `MOT17 (51c)` | `Direct libx265 Anchor` | 0.0927 | 36.2 / 43.4 / 36.7 | 0.0418 | 31.7 / 38.9 / 32.8 |
+| `MOT17 (51c)` | `Official SCOPE` *(arXiv '26)* | 0.0936 | 35.9 / 43.0 / 36.6 | 0.0429 | 32.1 / 38.9 / 33.0 |
+| `MOT17 (51c)` | **`T-SCOPE IWA` *(>198 FPS)*** | 0.0622 | 36.0 / 43.6 / 36.1 | 0.0287 | 31.6 / 39.0 / 32.0 |
+| `MOT17 (51c)` | **`T-SCOPE Full` *(Max Comp.)*** | **0.0604** | 36.0 / 42.7 / 36.6 | **0.0287** | 32.1 / 38.6 / 32.6 |
+| `MOT20 (30c)` | `Direct libx265 Anchor` | 0.0720 | 26.8 / 36.4 / 30.4 | 0.0330 | 22.5 / 32.1 / 26.3 |
+| `MOT20 (30c)` | `Official SCOPE` *(arXiv '26)* | 0.0742 | 26.3 / 36.3 / 30.2 | 0.0347 | 22.2 / 31.2 / 25.6 |
+| `MOT20 (30c)` | **`T-SCOPE IWA` *(>198 FPS)*** | **0.0543** | 26.7 / 37.3 / 30.5 | **0.0265** | 21.4 / 29.9 / 24.5 |
+| `MOT20 (30c)` | **`T-SCOPE Full` *(Max Comp.)*** | 0.0549 | 26.7 / 37.3 / 30.4 | 0.0271 | 21.9 / 32.1 / 25.9 |
+| `VisDrone (40c)` | `Direct libx265 Anchor` | 0.0915 | 12.7 / 22.2 / 19.1 | 0.0321 | 9.4 / 16.8 / 14.4 |
+| `VisDrone (40c)` | `Official SCOPE` *(arXiv '26)* | 0.0874 | 12.1 / 21.9 / 19.1 | 0.0323 | 9.0 / 16.4 / 14.8 |
+| `VisDrone (40c)` | **`T-SCOPE IWA` *(>198 FPS)*** | 0.0458 | 11.8 / 20.5 / 17.8 | 0.0175 | 8.5 / 15.5 / 13.8 |
+| `VisDrone (40c)` | **`T-SCOPE Full` *(Max Comp.)*** | **0.0457** | 13.0 / 22.0 / 18.3 | **0.0174** | 8.6 / 15.6 / 14.1 |
+| `KITTI-val (20c)` | `Direct libx265 Anchor` | 0.1265 | 22.7 / 42.9 / 30.8 | 0.0605 | 18.1 / 37.0 / 25.7 |
+| `KITTI-val (20c)` | `Official SCOPE` *(arXiv '26)* | 0.1082 | 21.9 / 42.6 / 30.7 | 0.0529 | 16.6 / 36.2 / 25.7 |
+| `KITTI-val (20c)` | **`T-SCOPE IWA` *(>198 FPS)*** | 0.0603 | 22.1 / 42.9 / 30.5 | 0.0284 | 13.1 / 29.6 / 20.9 |
+| `KITTI-val (20c)` | **`T-SCOPE Full` *(Max Comp.)*** | **0.0465** | 23.9 / 44.4 / 32.1 | **0.0246** | 17.9 / 36.3 / 25.9 |
+| `UA-DETRAC (40c)` | `Direct libx265 Anchor` | 0.0498 | -0.9 / 59.1 / 47.0 | 0.0219 | 2.3 / 56.9 / 43.8 |
+| `UA-DETRAC (40c)` | `Official SCOPE` *(arXiv '26)* | 0.0501 | 8.6 / 60.4 / 47.3 | 0.0228 | 11.8 / 57.8 / 44.0 |
+| `UA-DETRAC (40c)` | **`T-SCOPE IWA` *(>198 FPS)*** | **0.0382** | 7.5 / 60.6 / 47.5 | **0.0175** | 8.0 / 59.9 / 45.9 |
+| `UA-DETRAC (40c)` | **`T-SCOPE Full` *(Max Comp.)*** | 0.0383 | 5.1 / 60.8 / 47.8 | 0.0179 | 7.7 / 59.4 / 45.2 |
+
+### 3.8. Bảng VIII — Chất lượng Tiền cảnh ROI vs. Nền (`PSNR` & `5-Scale MS-SSIM`, `CRF 32 / 37`)
+
+Chứng minh cơ chế tái phân bổ bitrate vì thị giác máy trên 4 miền (`16` clip/miền, `x265_ldp`):
+
+![Foreground ROI vs Background PSNR and MS-SSIM](./docs/figures/fig_v4_fg_bg_quality.png)
+
+| Domain *(FG Area %)* | Method | `bpp` (`32 / 37`) | FG PSNR (dB) | BG PSNR (dB) | `Δ(FG-BG)` dB | FG MS-SSIM | BG MS-SSIM |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `KITTI-MOTS (FG=6.1%)` | `Direct libx265 Anchor` | 0.161 / 0.076 | 22.77 | 25.11 | -2.34 | 0.9345 | 0.9210 |
+| `KITTI-MOTS (FG=6.1%)` | `Official SCOPE` | 0.139 / 0.066 | 22.70 | 22.95 | -0.25 | 0.9350 | 0.8913 |
+| `KITTI-MOTS (FG=6.1%)` | **`T-SCOPE IWA`** | 0.070 / 0.032 | 21.50 | 22.26 | -0.76 | 0.9064 | 0.8487 |
+| `KITTI-MOTS (FG=6.1%)` | **`T-SCOPE Full`** | **0.051 / 0.027** | 21.99 | 21.45 | **+0.53** | 0.9123 | 0.8208 |
+| `MOT17 (FG=20.3%)` | `Direct libx265 Anchor` | 0.092 / 0.041 | 25.08 | 27.70 | -2.62 | 0.9429 | 0.9451 |
+| `MOT17 (FG=20.3%)` | `Official SCOPE` | 0.093 / 0.043 | 24.84 | 26.38 | -1.54 | 0.9416 | 0.9361 |
+| `MOT17 (FG=20.3%)` | **`T-SCOPE IWA`** | 0.063 / 0.029 | 24.28 | 24.62 | -0.35 | 0.9281 | 0.8866 |
+| `MOT17 (FG=20.3%)` | **`T-SCOPE Full`** | **0.060 / 0.028** | 24.80 | 24.17 | **+0.62** | 0.9379 | 0.8763 |
+| `VisDrone (FG=7.1%)` | `Direct libx265 Anchor` | 0.125 / 0.035 | 22.32 | 26.28 | -3.96 | 0.9267 | 0.9320 |
+| `VisDrone (FG=7.1%)` | `Official SCOPE` | 0.082 / 0.027 | 21.84 | 24.63 | -2.79 | 0.9122 | 0.8921 |
+| `VisDrone (FG=7.1%)` | **`T-SCOPE IWA`** | 0.040 / **0.014** | 21.33 | 23.63 | -2.30 | 0.8947 | 0.8581 |
+| `VisDrone (FG=7.1%)` | **`T-SCOPE Full`** | **0.037 / 0.014** | 21.80 | 23.50 | -1.70 | 0.9086 | 0.8550 |
+| `DAVIS-2017 (FG=10.0%)` | `Direct libx265 Anchor` | 0.087 / 0.042 | 25.10 | 28.46 | -3.36 | 0.9263 | 0.9320 |
+| `DAVIS-2017 (FG=10.0%)` | `Official SCOPE` | 0.088 / 0.043 | 24.98 | 26.91 | -1.92 | 0.9271 | 0.9062 |
+| `DAVIS-2017 (FG=10.0%)` | **`T-SCOPE IWA`** | 0.060 / 0.030 | 24.51 | 26.16 | -1.65 | 0.9111 | 0.8728 |
+| `DAVIS-2017 (FG=10.0%)` | **`T-SCOPE Full`** | **0.058 / 0.030** | 24.96 | 25.78 | -0.83 | 0.9224 | 0.8595 |
+
+### 3.9. Phân tích Failure Modes & Đánh đổi Nhận thức Machine-First
+
+1. **Rung lắc camera cầm tay ở chế độ `IWA` (`MOTS20-11`):** Do `T-SCOPE IWA` bỏ qua `6-DOF IRLS` và `Warped ConvGRU` trên 31 P-frame mỗi GOP để duy trì tốc độ `>198 FPS` (`-96.7%` GMACs), chuyển động lia máy mạnh khiến mặt nạ tái sử dụng từ I-frame lệch nhẹ so với người đi bộ di chuyển, gây `+3.96%` MR50 ở ngưỡng IoU lỏng (dù vẫn thắng `Official SCOPE` trên `AP@[.5:.95]`: `-9.38%` vs. `-1.99%`). Khi kích hoạt đầy đủ MC + ConvGRU ở `T-SCOPE Full`, lỗi này được triệt tiêu hoàn toàn (**`-19.10%` MR50 / `-28.38%` YOLOv8s-seg**).
+2. **Độ nhạy đường cong `MOTA` khi Anchor có False Positive (`UA-DETRAC` & `MOT17`):** Trên `UA-DETRAC`, `Anchor` chịu bùng nổ FP nền khiến `MOTA` rơi xuống `-0.88%` ở `CRF 32` rồi tăng giả lên `28.53%` ở `CRF 42` khi mờ nặng dập tắt FP, làm phép tích phân BD-BR theo `MOTA` mất tính đơn điệu dù `T-SCOPE` giảm `-24%` bitrate mà vẫn đạt `MOTA = +5.10%` (`CRF 32`) và **`HOTA = -36.87%`**. Bảng VII trình bày đầy đủ điểm vận hành thô cho mọi tập.
+3. **Nén ưu tiên máy (`Machine-First`) so với thẩm mỹ người xem (`Bảng VIII`):** Trên `KITTI-MOTS`, tiền cảnh xe/người chỉ chiếm `6.1%` diện tích khung hình nên `T-SCOPE Full` chủ động dồn nén nền đường/cây cối (`BG MS-SSIM 0.921 -> 0.821`) trong khi giữ sắc nét ROI tiền cảnh (`Δ(FG - BG) PSNR = +0.53 dB` so với `-2.34 dB` của Anchor, `FG MS-SSIM = 0.9123`) ở mức bitrate thấp hơn `-64%`. Hệ thống được tối ưu riêng cho luồng video suy luận máy (`VCM`), không nhằm mục đích phát sóng cho mắt người.
 
 ---
 
@@ -175,9 +243,22 @@ Gom gọn toàn bộ 8 biến thể huấn luyện (`v3_mot17`, `v3_unet_multido
 
 ![Official SCOPE 4-Step Regime Bridge](./docs/scope_jpeg_verification/fig_scope_4step_bridge.png)
 
-### Trực quan hóa Định tính (`MOT17-11` & `MOT17-13`, `CRF = 37`)
+### Trực quan hóa Định tính & Video Demo Đa Miền (`CRF = 37, GOP = 32`)
+
+![T-SCOPE v4 Multi-Domain Qualitative Comparison](./docs/figures/fig_v4_qualitative_multidomain.png)
+
+| `MOT17-13` (Pedestrian Det, `-40.8%` bpp) | `KITTI-MOTS 0002` (InstSeg, `-34.0%` bpp) |
+| :---: | :---: |
+| ![MOT17 CRF37 Demo](./docs/figures/demo_v4_mot17_crf37.gif) | ![KITTI-MOTS CRF37 Demo](./docs/figures/demo_v4_kitti_mots_crf37.gif) |
+| **`VisDrone uav0000182` (ZS YOLOv8s, `-53.4%` bpp)** | **`DAVIS-2017 car-roundabout` (Video Seg, `-22.4%` bpp)** |
+| ![VisDrone CRF37 Demo](./docs/figures/demo_v4_visdrone_crf37.gif) | ![DAVIS CRF37 Demo](./docs/figures/demo_v4_davis_crf37.gif) |
+
+<details>
+<summary>Trực quan hóa T-SCOPE v3 gốc (`MOT17-11` & `MOT17-13`, `CRF = 37`)</summary>
 
 ![Qualitative Results](./docs/figures/fig_qualitative_v3.png)
+
+</details>
 
 ---
 
@@ -205,15 +286,16 @@ Gom gọn toàn bộ 8 biến thể huấn luyện (`v3_mot17`, `v3_unet_multido
 ├── release_ckpts_v4/                   # 6 checkpoint EMA v4/v3 đa miền (16 epoch)
 ├── release_ckpts/                      # 5 Uniform Model Soups T-SCOPE v3 phát hành kèm SHA-256
 ├── outputs_v4_multidomain/
-│   ├── eval_reports/                   # 12 JSON Phase 4 + PAPER_SELLING_POINTS_REPORT.md + tables_v4_paper_ready.tex
+│   ├── eval_reports/                   # 14 JSON Phase 4 (gồm x265_ra & FG/BG) + PAPER_SELLING_POINTS_REPORT.md + tables_v4_paper_ready.tex
+│   ├── qualitative_demos/              # qualitative_v4_summary.json (+ local .mp4 không track git)
 │   ├── gate_eval/ & gate_pre/          # Kiểm định full 51-clip MOT17 & 90-clip KITTI-MOTS gate checks
 │   └── ckpts_v4_* & ckpts_v3_unet_*/   # train_metrics.json (log loss từng epoch)
 ├── outputs_how2compress_vs_tscope/     # Báo cáo & JSON đối chứng How2Compress (Original vs Adapted vs T-SCOPE)
 ├── outputs_instance_segmentation/      # Báo cáo đối chứng Instance Segmentation cho v3 soups
 ├── outputs_kaggle_pool/                # Kết quả T-SCOPE v3 gốc (12 shards + 10k bootstrap CI)
 ├── notebooks/                          # Colab notebook đối chứng How2Compress vs T-SCOPE
-├── scripts/                            # Train Colab, Eval đa miền/đa nhiệm/đa codec, vẽ hình & tổng hợp LaTeX
-└── tests/                              # 70 bài kiểm thử đơn vị (11 subtests) bảo vệ hợp đồng toán học & dữ liệu
+├── scripts/                            # Train Colab, Eval đa miền/codec/FG-BG, vẽ RD curves/GIF & tổng hợp LaTeX
+└── tests/                              # 71 bài kiểm thử đơn vị (11 subtests) bảo vệ hợp đồng toán học & dữ liệu
 ```
 
 ### 5.1. Nạp thống nhất mô hình v4 / v3 trong Python
@@ -242,20 +324,25 @@ out = model(
 ### 5.2. Lệnh kiểm tra & tái lập nhanh
 
 ```powershell
-# 1. Chạy toàn bộ 70 bài kiểm thử đơn vị + tích hợp
+# 1. Chạy toàn bộ 71 bài kiểm thử đơn vị + tích hợp
 python -m pytest tests -q
 
-# 2. Tổng hợp lại 6 bảng Selling-Point + Ablation từ JSON đã lưu
+# 2. Tổng hợp lại 8 bảng Selling-Point + Ablation + FG/BG từ JSON đã lưu
 python scripts/eval_multidomain_suite.py --out_dir outputs_v4_multidomain/eval_reports --aggregate_dir outputs_v4_multidomain/eval_reports
 
-# 3. Tái tạo hai hình vẽ v4 (Pipeline + Biểu đồ tổng hợp 8 benchmark & FPS)
+# 3. Tái tạo toàn bộ hình vẽ v4 (Pipeline, 8-Benchmark RD Curves, Cross-Codec, Ablation, FG/BG)
 python docs/figures/gen_fig_v4_pipeline.py
 python scripts/gen_fig_v4_multidomain_summary.py
+python scripts/gen_fig_v4_curves_and_diagnostics.py
 
-# 4. Huấn luyện đa miền (v4_resnet18 hoặc v3_unet)
+# 4. Đánh giá FG ROI vs BG PSNR/MS-SSIM & xuất lưới định tính + 4 GIF đa miền
+python scripts/eval_fg_bg_quality.py --auto_download_scope --mot17_root /path/to/mot17 --kitti_root /path/to/kitti --mots_gt_root /path/to/instances_txt --visdrone_root /path/to/visdrone --davis_root /path/to/davis --out_json outputs_v4_multidomain/eval_reports/eval_fg_bg_quality.json
+python scripts/gen_v4_qualitative_and_demos.py --mot17_root /path/to/mot17 --kitti_root /path/to/kitti --kitti_mots_root /path/to/instances_txt --visdrone_root /path/to/visdrone --davis_root /path/to/davis
+
+# 5. Huấn luyện đa miền (v4_resnet18 hoặc v3_unet)
 python scripts/train_multidomain_colab.py --arch v4_resnet18 --variant full_tscope --mot17_root /path/to/mot17 --kitti_root /path/to/kitti --kitti_mots_root /path/to/instances_txt --visdrone_root /path/to/visdrone --davis_root /path/to/davis --out_dir outputs_v4_multidomain/ckpts_v4_pretrained_full_tscope --epochs 16 --clips_per_epoch 800 --ste_start_epoch 7 --enable_x265_ste
 
-# 5. Chạy đánh giá đa miền / đa tác vụ trên checkpoint v4_resnet18_full & v4_resnet18_iwa
+# 6. Chạy đánh giá đa miền / đa tác vụ trên checkpoint v4_resnet18_full & v4_resnet18_iwa
 python scripts/eval_multidomain_suite.py --datasets mot17 mot20 kitti_mots davis --codecs x265_ldp --tasks det mot instseg --out_dir outputs_v4_multidomain/eval_reports
 ```
 

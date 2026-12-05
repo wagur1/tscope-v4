@@ -285,6 +285,30 @@ class MultiDomainV4Tests(unittest.TestCase):
                 self.assertTrue((out_d / "train_metrics.json").is_file())
                 self.assertTrue(np.isfinite(res["history"][0]["train_loss"]))
 
+    def test_fg_bg_psnr_and_msssim_metrics(self) -> None:
+        from scripts.eval_fg_bg_quality import compute_masked_psnr_msssim
+
+        torch.manual_seed(7)
+        orig = torch.rand(3, 3, 128, 128)
+        fg_mask = torch.zeros(3, 128, 128, dtype=torch.bool)
+        # Frame 0 & 1 have center foreground patch; frame 2 has zero foreground (tests empty-FG guard)
+        fg_mask[:2, 32:96, 32:96] = True
+
+        ident = compute_masked_psnr_msssim(orig, orig.clone(), fg_mask)
+        self.assertGreaterEqual(ident["full_psnr_db"], 90.0)
+        self.assertGreaterEqual(ident["fg_psnr_db"], 90.0)
+        self.assertGreaterEqual(ident["bg_psnr_db"], 90.0)
+        self.assertGreater(ident["full_msssim"], 0.999)
+        self.assertGreater(ident["fg_msssim"], 0.999)
+
+        # Heavily degrade ONLY background while keeping foreground exact
+        blurred_bg = torch.full_like(orig, 0.5)
+        recon = torch.where(fg_mask.unsqueeze(1).expand_as(orig), orig, blurred_bg)
+        deg = compute_masked_psnr_msssim(orig, recon, fg_mask)
+        self.assertGreater(deg["fg_psnr_db"], deg["bg_psnr_db"] + 40.0)
+        self.assertGreater(deg["fg_msssim"], deg["bg_msssim"] + 0.15)
+        self.assertGreater(deg["psnr_fg_minus_bg_db"], 40.0)
+
 
 if __name__ == "__main__":
     unittest.main()

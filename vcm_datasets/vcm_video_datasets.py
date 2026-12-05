@@ -1080,6 +1080,22 @@ class RealVCMVideoDataset(Dataset):
             cls._pack_int_meta_tensor(out_classes, truncate=truncate),
         )
 
+    def _maybe_eval_resize_frame(
+        self,
+        img_chw: torch.Tensor,
+        ma_1hw: torch.Tensor,
+        md_1hw: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Resizes single frame/masks during eval to avoid stacking full-res 4K clips in host RAM."""
+        if (not self.is_train) and (img_chw.shape[-2], img_chw.shape[-1]) != (self.target_h, self.target_w):
+            th, tw = self.target_h, self.target_w
+            img_chw = F.interpolate(
+                img_chw.unsqueeze(0), size=(th, tw), mode="bilinear", align_corners=False
+            )[0]
+            ma_1hw = F.interpolate(ma_1hw.unsqueeze(0), size=(th, tw), mode="nearest")[0]
+            md_1hw = F.interpolate(md_1hw.unsqueeze(0), size=(th, tw), mode="nearest")[0]
+        return img_chw, ma_1hw, md_1hw
+
     def _crop_or_resize_clip(
         self,
         video: torch.Tensor,
@@ -1087,6 +1103,7 @@ class RealVCMVideoDataset(Dataset):
         m_det: torch.Tensor,
         raw_records_per_frame: List[List[Tuple[float, float, float, float, int, int]]],
         raw_ignore_per_frame: List[List[Tuple[float, float, float, float]]],
+        orig_hw: Optional[Tuple[int, int]] = None,
     ) -> Tuple[
         torch.Tensor,
         torch.Tensor,
@@ -1102,12 +1119,16 @@ class RealVCMVideoDataset(Dataset):
         """
         _, _, h, w = video.shape
         th, tw = self.target_h, self.target_w
+        src_h, src_w = orig_hw if orig_hw is not None else (h, w)
 
         if h < th or w < tw or not self.is_train or torch.rand(1).item() < 0.50:
-            v_out = F.interpolate(video, size=(th, tw), mode="bilinear", align_corners=False)
-            ma_out = F.interpolate(m_attn, size=(th, tw), mode="nearest")
-            md_out = F.interpolate(m_det, size=(th, tw), mode="nearest")
-            sx, sy = float(tw) / float(w), float(th) / float(h)
+            if (h, w) != (th, tw):
+                v_out = F.interpolate(video, size=(th, tw), mode="bilinear", align_corners=False)
+                ma_out = F.interpolate(m_attn, size=(th, tw), mode="nearest")
+                md_out = F.interpolate(m_det, size=(th, tw), mode="nearest")
+            else:
+                v_out, ma_out, md_out = video, m_attn, m_det
+            sx, sy = float(tw) / float(src_w), float(th) / float(src_h)
             gt_boxes, gt_tracks, gt_classes = self._transform_records_list(
                 raw_records_per_frame, (th, tw), sx=sx, sy=sy, truncate=self.truncate_boxes
             )
@@ -1189,6 +1210,7 @@ class RealVCMVideoDataset(Dataset):
                 recs = gt_records.get(frame_num, [])
                 ig_boxes = ignore_map.get(frame_num, [])
                 ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1234,6 +1256,7 @@ class RealVCMVideoDataset(Dataset):
                     ma_extra, _ = boxes_to_masks(non_mots_recs, h, w, context_pad=16)
                     ma = torch.maximum(mots_fg, ma_extra)
                     md = F.max_pool2d(ma.unsqueeze(0), kernel_size=33, stride=1, padding=16)[0]
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1259,6 +1282,7 @@ class RealVCMVideoDataset(Dataset):
                 recs = gt_records.get(frame_num, [])
                 ig_boxes = ignore_map.get(frame_num, [])
                 ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1279,6 +1303,7 @@ class RealVCMVideoDataset(Dataset):
                     np.array(img, dtype=np.float32) / 255.0
                 ).permute(2, 0, 1)
                 ma, md, recs = parse_davis_mask_png(mpath, context_pad=16)
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1302,6 +1327,7 @@ class RealVCMVideoDataset(Dataset):
                 ).permute(2, 0, 1)
                 recs = gt_records.get(frame_num, [])
                 ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1326,6 +1352,7 @@ class RealVCMVideoDataset(Dataset):
                 else:
                     recs = []
                 ma, md = boxes_to_masks(recs, h, w, context_pad=16)
+                tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
                 mattn_t.append(ma)
                 mdet_t.append(md)
@@ -1348,7 +1375,7 @@ class RealVCMVideoDataset(Dataset):
 
         video, m_attn, m_det, gt_boxes, gt_track_ids, gt_classes, ignore_boxes = (
             self._crop_or_resize_clip(
-                video, m_attn, m_det, raw_records_per_frame, raw_ignore_per_frame
+                video, m_attn, m_det, raw_records_per_frame, raw_ignore_per_frame, orig_hw=(orig_h, orig_w)
             )
         )
         return {

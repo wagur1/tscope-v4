@@ -18,8 +18,11 @@ def _get_bdbr(rep: dict, method: str, key: str) -> float:
 
 def create_summary_figure(repo_root: Path, out_png: Path, out_pdf: Path) -> None:
     eval_dir = repo_root / "outputs_v4_multidomain" / "eval_reports"
-    gate_mot17 = _load(repo_root / "outputs_v4_multidomain" / "gate_eval" / "eval_mot17_x265_ldp.json")
-    mot17_20c = _load(eval_dir / "eval_mot17_x265_ldp.json")
+    mot17 = _load(eval_dir / "eval_mot17_x265_ldp.json")
+    if mot17.get("num_clips", 0) < 50:
+        gate_m17 = _load(repo_root / "outputs_v4_multidomain" / "gate_eval" / "eval_mot17_x265_ldp.json")
+        if gate_m17:
+            mot17 = gate_m17
     mot20 = _load(eval_dir / "eval_mot20_x265_ldp.json")
     visdrone = _load(eval_dir / "eval_visdrone_x265_ldp.json")
     kitti_val = _load(eval_dir / "eval_kitti_val_x265_ldp.json")
@@ -32,11 +35,13 @@ def create_summary_figure(repo_root: Path, out_png: Path, out_pdf: Path) -> None
     h2c_rows = {r["label"]: r for r in h2c_sum.get("unified_hevc_gop32_table", [])}
 
     # Panel (a): 8 benchmarks primary BD-BR metric (%)
-    scope_m17 = h2c_rows.get("Official SCOPE (arXiv 2026)", {}).get("bdbr_tot_fr50", np.nan)
+    scope_m17 = _get_bdbr(mot17, "official_miccunifi_scope", "bdbr_frcnn_ap50")
+    if np.isnan(scope_m17):
+        scope_m17 = h2c_rows.get("Official SCOPE (arXiv 2026)", {}).get("bdbr_tot_fr50", np.nan)
     h2c_m17 = h2c_rows.get("How2Compress-Orig (Bridge Bidir)", {}).get("bdbr_tot_fr50", np.nan)
 
     benchmarks = [
-        ("MOT17\n(FR50)", float(scope_m17), float(h2c_m17), _get_bdbr(gate_mot17, "v4_resnet18_iwa", "bdbr_frcnn_ap50"), _get_bdbr(gate_mot17, "v4_resnet18_full", "bdbr_frcnn_ap50")),
+        ("MOT17\n(FR50)", float(scope_m17), float(h2c_m17), _get_bdbr(mot17, "v4_resnet18_iwa", "bdbr_frcnn_ap50"), _get_bdbr(mot17, "v4_resnet18_full", "bdbr_frcnn_ap50")),
         ("MOT20\n(FR50)", _get_bdbr(mot20, "official_miccunifi_scope", "bdbr_frcnn_ap50"), np.nan, _get_bdbr(mot20, "v4_resnet18_iwa", "bdbr_frcnn_ap50"), _get_bdbr(mot20, "v4_resnet18_full", "bdbr_frcnn_ap50")),
         ("VisDrone\n(FR50)", _get_bdbr(visdrone, "official_miccunifi_scope", "bdbr_frcnn_ap50"), np.nan, _get_bdbr(visdrone, "v4_resnet18_iwa", "bdbr_frcnn_ap50"), _get_bdbr(visdrone, "v4_resnet18_full", "bdbr_frcnn_ap50")),
         ("KITTI-val\n(FR50)", _get_bdbr(kitti_val, "official_miccunifi_scope", "bdbr_frcnn_ap50"), np.nan, _get_bdbr(kitti_val, "v4_resnet18_iwa", "bdbr_frcnn_ap50"), _get_bdbr(kitti_val, "v4_resnet18_full", "bdbr_frcnn_ap50")),
