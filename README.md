@@ -239,10 +239,6 @@ Chứng minh cơ chế tái phân bổ bitrate vì thị giác máy trên 4 mi�
 | **5** | **Lu et al.** *(IEEE TCSVT 2024)* | Hybrid Forward-BPG / Backward-Proxy với QAL cho ảnh Intra. | Chưa giải quyết chuỗi P/B-frame chuyển động camera hay đường tắt tốc độ cao `IWA`. |
 | **6** | **WA-RDO / IWA-RDO** *(Fernández-Menduiña et al., ICASSP 2026)* | Tái sử dụng trọng số I-frame cho GOP trong mã hóa đặc trưng. | T-SCOPE đưa ánh xạ `ΔQP >= 0` có viền bảo vệ `3×3` xuống lưới QG `16×16` chuẩn `x265`/`x264` đạt `198–815 FPS`. |
 
-### Kiểm chứng độc lập `Official SCOPE` từ JPEG (`COCO 5k`) sang Video `HEVC` (`+18.53pp` Bridge)
-
-![Official SCOPE 4-Step Regime Bridge](./docs/scope_jpeg_verification/fig_scope_4step_bridge.png)
-
 ### Trực quan hóa Định tính & Video Demo Đa Miền (`CRF = 37, GOP = 32`)
 
 ![T-SCOPE v4 Multi-Domain Qualitative Comparison](./docs/figures/fig_v4_qualitative_multidomain.png)
