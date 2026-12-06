@@ -124,9 +124,9 @@ Only `Faster R-CNN R50-FPN v2` is used as a frozen training teacher; `YOLOv8s`, 
 
 ### 3.3. Table III — Zero-Shot Real-GT Instance Segmentation (`HEVC/H.265 libx265 LDP`)
 
-Evaluated zero-shot with `Mask R-CNN R50-FPN v2` and `YOLOv8s-seg` on pixel/RLE ground-truth annotations (`KITTI-MOTS-val` 90 clips, `DAVIS-2017-val` 49 clips $\mathcal{J}\&\mathcal{F}$, `MOTS20-11` 28 clips):
+Evaluated zero-shot with `Mask R-CNN R50-FPN v2` and `YOLOv8s-seg` on pixel/RLE ground-truth annotations (`KITTI-MOTS-val` 90 clips, `DAVIS-2017-val` 49 clips `J&F`, `MOTS20-11` 28 clips):
 
-| Method | KITTI-MOTS MR50 *(95% CI)* | KITTI-MOTS YO50 *(95% CI)* | DAVIS MR $\mathcal{J}\&\mathcal{F}$ | DAVIS YO $\mathcal{J}\&\mathcal{F}$ | MOTS20-11 MR50 *(95% CI)* | MOTS20-11 MR50:95 | MOTS20-11 YO50 *(95% CI)* |
+| Method | KITTI-MOTS MR50 *(95% CI)* | KITTI-MOTS YO50 *(95% CI)* | DAVIS MR J&F | DAVIS YO J&F | MOTS20-11 MR50 *(95% CI)* | MOTS20-11 MR50:95 | MOTS20-11 YO50 *(95% CI)* |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `Direct HEVC/H.265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
 | `Official SCOPE` *(arXiv '26)* | -20.50% `[-24.5, -16.2]` | -17.92% `[-22.7, -12.0]` | -6.73% | -1.84% | +0.36% `[-5.2, +8.7]` | -1.99% | +6.81% `[-4.8, +24.6]` |
