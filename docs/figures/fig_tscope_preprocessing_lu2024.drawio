@@ -94,8 +94,8 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="v_35" value="48" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="142.0" y="120.0" width="36.0" height="22.0" as="geometry" />
+        <mxCell id="v_35" value="64/48" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="132.0" y="120.0" width="56.0" height="22.0" as="geometry" />
         </mxCell>
         <mxCell id="grp_36" value="" style="group;connectable=0;" vertex="1" connectable="0" parent="1">
           <mxGeometry x="128.0" y="146.0" width="54.0" height="160.0" as="geometry" />
@@ -121,8 +121,8 @@
             <mxPoint x="196.0" y="268.0" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v_43" value="96" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="210.0" y="178.0" width="36.0" height="22.0" as="geometry" />
+        <mxCell id="v_43" value="128/96" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="196.0" y="178.0" width="64.0" height="22.0" as="geometry" />
         </mxCell>
         <mxCell id="grp_44" value="" style="group;connectable=0;" vertex="1" connectable="0" parent="1">
           <mxGeometry x="196.0" y="204.0" width="60.0" height="102.0" as="geometry" />
@@ -154,8 +154,8 @@
             <mxPoint x="276.0" y="290.0" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v_53" value="192" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="286.0" y="226.0" width="44.0" height="22.0" as="geometry" />
+        <mxCell id="v_53" value="256 (H/16)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=13.5;" vertex="1" parent="1">
+          <mxGeometry x="269.0" y="226.0" width="80.0" height="22.0" as="geometry" />
         </mxCell>
         <mxCell id="grp_54" value="" style="group;connectable=0;" vertex="1" connectable="0" parent="1">
           <mxGeometry x="276.0" y="252.0" width="64.0" height="58.0" as="geometry" />
@@ -187,8 +187,8 @@
             <mxPoint x="368.0" y="303.0" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v_63" value="192" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="382.0" y="252.0" width="44.0" height="22.0" as="geometry" />
+        <mxCell id="v_63" value="192 Fuse" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=13.5;" vertex="1" parent="1">
+          <mxGeometry x="368.0" y="252.0" width="72.0" height="22.0" as="geometry" />
         </mxCell>
         <mxCell id="grp_64" value="" style="group;connectable=0;" vertex="1" connectable="0" parent="1">
           <mxGeometry x="368.0" y="278.0" width="70.0" height="37.0" as="geometry" />
@@ -376,8 +376,8 @@
         <mxCell id="v_113" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5CBA7;strokeColor=#222222;strokeWidth=1.15;fontFamily=Times New Roman;fontColor=#111111;fontSize=13;fontStyle=1;" vertex="1" parent="grp_110">
           <mxGeometry x="0.0" y="7.0" width="22.0" height="15.0" as="geometry" />
         </mxCell>
-        <mxCell id="v_114" value="↓ Stride-2 Conv" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="176.0" y="386.0" width="140.0" height="24.0" as="geometry" />
+        <mxCell id="v_114" value="↓ ResNet-18 / Stride-2" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Times New Roman;fontColor=#111111;fontSize=13.5;" vertex="1" parent="1">
+          <mxGeometry x="176.0" y="386.0" width="174.0" height="24.0" as="geometry" />
         </mxCell>
         <mxCell id="grp_115" value="" style="group;connectable=0;" vertex="1" connectable="0" parent="1">
           <mxGeometry x="356.0" y="386.0" width="30.0" height="22.0" as="geometry" />
