@@ -85,67 +85,119 @@ def build_v4_pipeline_drawio(v3_png: Path, out_drawio: Path) -> None:
     root_node = page6.find("mxGraphModel/root")
     assert root_node is not None
 
-    # Fix 4: Top-left branch title, pretrained ResNet-18 tint, dual-stream label & explicit FG residual
-    v27 = _find_cell(page6, "v_27")
-    v27.set("value", "Dual-Stream ResNet-18 + Motion FiLM")
-    v27.set("style", _set_style_kv(v27.attrib["style"], {"fontSize": "11"}))
-    _set_geom(v27, x="188", y="60", width="254", height="18")
+    # High-level overall view inside Preprocessing Module (Spatial + Temporal macro-blocks)
+    remove_ids = {
+        "v_27", "grp_28", "v_29", "v_30", "v_31", "v_32", "e_33",
+        "grp_34", "v_35", "v_36", "v_37", "v_38", "e_39",
+        "grp_40", "v_41", "v_42", "v_43", "v_44", "v_45", "e_46",
+        "grp_47", "v_48", "v_49", "v_50", "v_51", "e_52",
+        "grp_53", "v_54", "v_55", "v_56", "v_57", "e_58", "e_59",
+        "v_133", "e_134",
+        "v_60", "grp_61", "v_62", "v_63", "v_64", "v_65", "e_66", "v_67",
+        "grp_68", "v_69", "v_70", "v_71", "v_72", "e_73", "v_74",
+        "grp_75", "v_76", "v_77", "v_78", "v_79", "e_80", "v_81",
+        "grp_82", "v_83", "v_84", "v_85", "v_86",
+        "v_115", "v_119", "v_120", "e_121",
+    }
+    for el in list(root_node):
+        if el.attrib.get("id") in remove_ids:
+            root_node.remove(el)
 
-    # Warm pretrained amber tint on left ResNet-18 slabs (grp_28: v_29/30/31, grp_34: v_35/36/37)
-    for side_id, top_id, front_id in [("v_29", "v_30", "v_31"), ("v_35", "v_36", "v_37")]:
-        c_side = _find_cell(page6, side_id)
-        c_top = _find_cell(page6, top_id)
-        c_front = _find_cell(page6, front_id)
-        c_side.set("style", _set_style_kv(c_side.attrib["style"], {"fillColor": "#D9935B"}))
-        c_top.set("style", _set_style_kv(c_top.attrib["style"], {"fillColor": "#FAE5D3"}))
-        c_front.set("style", _set_style_kv(c_front.attrib["style"], {"fillColor": "#F5CBA7"}))
+    v12 = _find_cell(page6, "v_12")
+    _set_geom(v12, x="184", y="56", width="510", height="308")
 
-    v32 = _find_cell(page6, "v_32")
-    v32.set("value", "48/64")
-    _set_geom(v32, x="219", y="167", width="36", height="15")
+    # Input Video: explicit 32-frame GOP and frame routing to Spatial (I_t) & Temporal (I_t, I_{t-1})
+    v22 = _find_cell(page6, "v_22")
+    v22.set("value", "{<i>I</i><sub>0</sub>, …, <i>I</i><sub><i>t</i>−1</sub>, <i>I</i><sub><i>t</i></sub>, …, <i>I</i><sub><i>T</i>−1</sub>}")
+    v22.set("style", _set_style_kv(v22.attrib["style"], {"fontSize": "12"}))
+    _set_geom(v22, x="14", y="250", width="144", height="22")
 
-    v38 = _find_cell(page6, "v_38")
-    v38.set("value", "256")
-    _set_geom(v38, x="260", width="28")
+    v23 = _find_cell(page6, "v_23")
+    v23.set("value", '<b>Input Video</b><br/><span style="font-size:11.5px;font-weight:normal;">(<i>T</i> = 32 GOP)</span>')
+    v23.set("style", _set_style_kv(v23.attrib["style"], {"fontSize": "14.5", "fontStyle": "0"}))
+    _set_geom(v23, x="20", y="274", width="132", height="36")
 
+    _set_edge_points(_find_cell(page6, "e_24"), [(148.0, 206.0), (172.0, 206.0)])
+    _set_edge_points(_find_cell(page6, "e_25"), [(172.0, 206.0), (172.0, 128.0), (236.0, 128.0)])
+    _set_edge_points(_find_cell(page6, "e_26"), [(172.0, 206.0), (172.0, 284.0), (236.0, 284.0)])
+    _add_text(root_node, "v_in_spat_v4", "<b><i>I</i><sub><i>t</i></sub></b>", 196, 106, 30, 18, size=13.0, color="#111111")
+    _add_text(root_node, "v_in_temp_v4", "<b><i>I</i><sub><i>t</i></sub>, <i>I</i><sub><i>t</i>−1</sub></b>", 186, 262, 48, 18, size=12.5, color="#111111")
+
+    # Two macro-blocks in matching borderless Lu-2024 pastel palette & Times New Roman font
+    _add_box(
+        root_node,
+        "box_spatial_v4",
+        '<b style="font-size:15px;color:#111111;">Spatial Module</b>'
+        '<div style="margin-top:5px;font-size:12px;color:#222222;line-height:132%;">'
+        'Semantic &amp; Motion Encoding<br/>Foreground Refinement &amp; Mask</div>',
+        236,
+        80,
+        230,
+        96,
+        "#BDD0F0",
+        "none",
+        sw=0.0,
+        rounded=1,
+    )
+    box_sp = _find_cell(page6, "box_spatial_v4")
+    box_sp.set("style", _set_style_kv(box_sp.attrib["style"], {"strokeColor": "none", "arcSize": "14"}))
+
+    _add_box(
+        root_node,
+        "box_temporal_v4",
+        '<b style="font-size:15px;color:#111111;">Temporal Module</b>'
+        '<div style="margin-top:5px;font-size:12px;color:#222222;line-height:132%;">'
+        'Motion Alignment &amp; Temporal State<br/>Background Stabilization</div>',
+        236,
+        236,
+        230,
+        96,
+        "#C2DEA8",
+        "none",
+        sw=0.0,
+        rounded=1,
+    )
+    box_tp = _find_cell(page6, "box_temporal_v4")
+    box_tp.set("style", _set_style_kv(box_tp.attrib["style"], {"strokeColor": "none", "arcSize": "14"}))
+
+    # Align explicit alpha-blending elements cleanly to the two macro-blocks
+    _set_geom(_find_cell(page6, "v_131"), x="544", y="98", width="24", height="24")
+    _set_edge_points(_find_cell(page6, "e_129"), [(466.0, 110.0), (544.0, 110.0)])
     _add_text(
         root_node,
         "v_iobj_v4",
-        "<i>I</i><sub>obj,<i>t</i></sub> = <i>I</i><sub><i>t</i></sub> + Δ<sub>obj</sub>",
-        418,
-        84,
-        116,
+        "<i>I</i><sub>obj,<i>t</i></sub>",
+        478,
+        91,
+        54,
         16,
-        size=10.5,
+        size=11.5,
         color="#111111",
     )
 
-    # Fix 3: Correct lower branch (Temporal Background Stabilization) dataflow
-    v60 = _find_cell(page6, "v_60")
-    _set_geom(v60, x="214", y="198", width="236", height="18")
+    _set_geom(_find_cell(page6, "v_135"), x="522", y="152", width="68", height="42")
+    _set_geom(_find_cell(page6, "v_136"), x="592", y="164", width="32", height="18")
+    _set_edge_points(_find_cell(page6, "e_132"), [(466.0, 152.0), (494.0, 152.0), (494.0, 173.0), (522.0, 173.0)])
+    _set_edge_points(_find_cell(page6, "e_137"), [(556.0, 152.0), (556.0, 122.0)])
+    _set_edge_points(_find_cell(page6, "e_138"), [(556.0, 194.0), (556.0, 218.0)])
+    _set_geom(_find_cell(page6, "v_139"), x="532", y="218", width="48", height="22")
+    _set_edge_points(_find_cell(page6, "e_140"), [(556.0, 240.0), (556.0, 272.0)])
+    _set_geom(_find_cell(page6, "v_143"), x="544", y="272", width="24", height="24")
+    _set_edge_points(_find_cell(page6, "e_141"), [(466.0, 284.0), (544.0, 284.0)])
 
-    v72 = _find_cell(page6, "v_72")
-    v72.set("value", "<b>Static BG Conf.</b>")
-    _set_geom(v72, x="276", y="328", width="88", height="24")
+    v142 = _find_cell(page6, "v_142")
+    v142.set("style", _set_style_kv(v142.attrib["style"], {"fontSize": "11.5"}))
+    _set_geom(v142, x="478", y="265", width="54", height="16")
 
-    v79 = _find_cell(page6, "v_79")
-    _set_geom(v79, x="374", y="328", width="76", height="24")
+    _set_edge_points(_find_cell(page6, "e_147"), [(568.0, 110.0), (648.0, 110.0), (648.0, 194.0)])
+    _set_edge_points(_find_cell(page6, "e_149"), [(655.0, 196.0), (655.0, 100.0), (568.0, 100.0)])
+    _set_edge_points(_find_cell(page6, "e_150"), [(568.0, 284.0), (648.0, 284.0), (648.0, 228.0)])
+    _set_edge_points(_find_cell(page6, "e_152"), [(655.0, 226.0), (655.0, 294.0), (568.0, 294.0)])
 
-    e73 = _find_cell(page6, "e_73")
-    _set_edge_points(e73, [(337.0, 262.0), (352.0, 262.0), (352.0, 237.0), (488.0, 237.0), (488.0, 246.0)])
-
-    v74 = _find_cell(page6, "v_74")
-    _set_geom(v74, x="404", y="219", width="30", height="16")
-
-    _add_edge(
-        root_node,
-        "e_it_blur_v4",
-        [(202.0, 290.0), (202.0, 358.0), (368.0, 358.0), (368.0, 290.0), (390.0, 290.0)],
-        stroke="#000000",
-        sw=1.8,
-        end_size=3.8,
-    )
-    _add_text(root_node, "v_it_blur_v4", "<i>I</i><sub><i>t</i></sub>", 364, 272, 22, 16, size=10.5, color="#1E4620")
+    # Render '+' node on top of edge endpoints so dashes don't overlap its rim
+    v146 = _find_cell(page6, "v_146")
+    root_node.remove(v146)
+    root_node.append(v146)
 
     # Fix 2: Route green dashed Delta-QP (addroi) from A_t^eff to BOTH Traditional Codec & Proxy Network
     e_dqp = ET.SubElement(
@@ -164,10 +216,10 @@ def build_v4_pipeline_drawio(v3_png: Path, out_drawio: Path) -> None:
         },
     )
     e_geo = ET.SubElement(e_dqp, "mxGeometry", {"relative": "1", "as": "geometry"})
-    ET.SubElement(e_geo, "mxPoint", {"x": "586.0", "y": "152.0", "as": "sourcePoint"})
+    ET.SubElement(e_geo, "mxPoint", {"x": "582.0", "y": "152.0", "as": "sourcePoint"})
     ET.SubElement(e_geo, "mxPoint", {"x": "908.0", "y": "75.0", "as": "targetPoint"})
     arr = ET.SubElement(e_geo, "Array", {"as": "points"})
-    ET.SubElement(arr, "mxPoint", {"x": "586.0", "y": "64.0"})
+    ET.SubElement(arr, "mxPoint", {"x": "582.0", "y": "64.0"})
     ET.SubElement(arr, "mxPoint", {"x": "908.0", "y": "64.0"})
 
     e_dqp_proxy = ET.SubElement(
@@ -196,7 +248,7 @@ def build_v4_pipeline_drawio(v3_png: Path, out_drawio: Path) -> None:
         "mxCell",
         {
             "id": "v_dqp_v4",
-            "value": "Halo+QG ΔQP (addroi)",
+            "value": "Halo+QG ΔQP (addroi: x265/x264)",
             "style": (
                 "text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;"
                 "fontFamily=Times New Roman;fontColor=#1F7A4C;fontSize=11.5;fontStyle=3;"
@@ -205,7 +257,7 @@ def build_v4_pipeline_drawio(v3_png: Path, out_drawio: Path) -> None:
             "parent": "1",
         },
     )
-    ET.SubElement(v_dqp, "mxGeometry", {"x": "698.0", "y": "42.0", "width": "178.0", "height": "18.0", "as": "geometry"})
+    ET.SubElement(v_dqp, "mxGeometry", {"x": "654.0", "y": "41.0", "width": "206.0", "height": "18.0", "as": "geometry"})
 
     e_leg = ET.SubElement(
         root_node,
@@ -244,37 +296,38 @@ def build_v4_pipeline_drawio(v3_png: Path, out_drawio: Path) -> None:
 
     # Traditional Codec subtitle
     v98 = _find_cell(page6, "v_98")
-    v98.set("value", "non-differentiable (x265/x264 · VP9/AV1)")
-    v98.set("style", _set_style_kv(v98.attrib["style"], {"fontSize": "12"}))
+    v98.set("value", "non-differentiable (x265/x264; ZS: VP9/AV1)")
+    v98.set("style", _set_style_kv(v98.attrib["style"], {"fontSize": "11.5"}))
     _set_geom(v98, x="865", y="168", width="234", height="24")
 
-    # Fix 1: Single Frozen Teacher (Faster-RCNN) backward gradient & Zero-Shot labels
+    # Unified Machine Visual Tasks block (Teacher + Zero-Shot in one clean block)
+    _set_geom(_find_cell(page6, "v_18"), x="1214", y="56", width="176", height="244")
+
     v116 = _find_cell(page6, "v_116")
     v116.set(
         "value",
-        '<b>Faster-RCNN (Teacher)</b><br><span style="font-size:10px;color:#1E4620;"><i>Zero-Shot:</i> YOLOv8s · RT-DETR<br>FCOS · RetinaNet</span>',
+        '<b style="font-size:12.5px;color:#A3320B;">Faster-RCNN (Teacher)</b>'
+        '<div style="border-top:1px dashed #6AA84F;margin:8px 12px 7px 12px;"></div>'
+        '<i style="font-size:11.5px;color:#1E4620;"><b>Zero-Shot Tasks</b></i>'
+        '<div style="margin-top:4px;font-size:11px;color:#111111;line-height:138%;">'
+        'YOLOv8s · RT-DETR<br/>FCOS · RetinaNet<br/>ByteTrack (MOT)<br/>Mask R-CNN · YOLO-seg</div>',
     )
-    v116.set("style", _set_style_kv(v116.attrib["style"], {"fontSize": "12"}))
-    _set_geom(v116, x="1222", y="92", width="156", height="86")
+    v116.set(
+        "style",
+        "rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#C2DEA8;strokeColor=none;"
+        "fontFamily=Times New Roman;align=center;verticalAlign=middle;",
+    )
+    _set_geom(v116, x="1226", y="72", width="152", height="212")
 
-    v119 = _find_cell(page6, "v_119")
-    v119.set("value", "Tracking & Seg. (Zero-Shot)")
-    v119.set("style", _set_style_kv(v119.attrib["style"], {"fontSize": "12.5"}))
-    _set_geom(v119, x="1216", y="192", width="168", height="24")
-
-    v120 = _find_cell(page6, "v_120")
-    v120.set("value", "ByteTrack (MOT)<br>Mask R-CNN · YOLO-seg<br>8 Multi-Domain Sets")
-    v120.set("style", _set_style_kv(v120.attrib["style"], {"fontSize": "12"}))
+    _set_edge_points(_find_cell(page6, "e_113"), [(1176.0, 110.0), (1226.0, 110.0)])
+    _set_edge_points(_find_cell(page6, "e_114"), [(1226.0, 126.0), (1195.0, 126.0), (1195.0, 313.0), (1176.0, 313.0)])
+    _set_edge_points(_find_cell(page6, "e_117"), [(1378.0, 178.0), (1414.0, 178.0)])
+    _set_geom(_find_cell(page6, "v_118"), x="1414", y="142", width="114", height="72")
 
     v122 = _find_cell(page6, "v_122")
-    v122.set("value", "Track IDs &<br>Inst. Masks")
-    _set_geom(v122, x="1418", y="244", width="116", height="38")
-
-    e113 = _find_cell(page6, "e_113")
-    _set_edge_points(e113, [(1176.0, 117.0), (1214.0, 117.0)])
-
-    e114 = _find_cell(page6, "e_114")
-    _set_edge_points(e114, [(1226.0, 156.0), (1195.0, 156.0), (1195.0, 313.0), (1176.0, 313.0)])
+    v122.set("value", "Boxes, Track IDs<br/>&amp; Inst. Masks")
+    v122.set("style", _set_style_kv(v122.attrib["style"], {"align": "center", "fontSize": "13"}))
+    _set_geom(v122, x="1406", y="220", width="130", height="38")
 
     _add_text(
         root_node,
