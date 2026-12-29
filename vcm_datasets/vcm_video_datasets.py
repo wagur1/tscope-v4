@@ -931,7 +931,7 @@ class RealVCMVideoDataset(Dataset):
             if sequence not in ("MOT17-11", "MOT17-13"):
                 raise ValueError("Final frame manifest contains a non-held-out sequence")
             frames.extend(
-                f"{sequence}/{int(_NON_DIGIT_RE.sub("", path.stem) or '1'):06d}"
+                f"{sequence}/{int(_NON_DIGIT_RE.sub('', path.stem) or '1'):06d}"
                 for path in meta["frame_paths"]
             )
         if len(frames) != len(set(frames)):
@@ -945,7 +945,7 @@ class RealVCMVideoDataset(Dataset):
             if meta["type"] in ("mot_frames", "kitti_frames", "visdrone_frames", "davis_frames", "ua_detrac_frames"):
                 seq = meta["seq_name"].split("-FRCNN")[0]
                 frames.extend(
-                    f"{seq}/{int(_NON_DIGIT_RE.sub("", path.stem) or '0'):06d}"
+                    f"{seq}/{int(_NON_DIGIT_RE.sub('', path.stem) or '0'):06d}"
                     for path in meta["frame_paths"]
                 )
             else:
@@ -1217,7 +1217,7 @@ class RealVCMVideoDataset(Dataset):
                 raw_records_per_frame.append(recs)
                 raw_ignore_per_frame.append(ig_boxes)
             frame_ids = [
-                f"{meta['seq_name'].split('-FRCNN')[0]}/{int(_NON_DIGIT_RE.sub("", path.stem) or '1'):06d}"
+                f"{meta['seq_name'].split('-FRCNN')[0]}/{int(_NON_DIGIT_RE.sub('', path.stem) or '1'):06d}"
                 for path in meta["frame_paths"]
             ]
 
@@ -1263,7 +1263,7 @@ class RealVCMVideoDataset(Dataset):
                 raw_records_per_frame.append(recs)
                 raw_ignore_per_frame.append(ig_boxes)
             frame_ids = [
-                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub("", path.stem) or '0'):06d}"
+                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub('', path.stem) or '0'):06d}"
                 for path in meta["frame_paths"]
             ]
 
@@ -1289,7 +1289,7 @@ class RealVCMVideoDataset(Dataset):
                 raw_records_per_frame.append(recs)
                 raw_ignore_per_frame.append(ig_boxes)
             frame_ids = [
-                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub("", path.stem) or '1'):06d}"
+                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub('', path.stem) or '1'):06d}"
                 for path in meta["frame_paths"]
             ]
 
@@ -1334,7 +1334,7 @@ class RealVCMVideoDataset(Dataset):
                 raw_records_per_frame.append(recs)
                 raw_ignore_per_frame.append(static_ignores)
             frame_ids = [
-                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub("", path.stem) or '1'):06d}"
+                f"{meta['seq_name']}/{int(_NON_DIGIT_RE.sub('', path.stem) or '1'):06d}"
                 for path in meta["frame_paths"]
             ]
 
