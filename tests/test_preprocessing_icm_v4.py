@@ -443,8 +443,8 @@ class PreprocessingICMV4Tests(unittest.TestCase):
             mat_dir = Path(td)
             mod.materialize_embedded_files(mat_dir)
             for rel in ("models/preprocessing_icm.py", "scripts/run_preprocessing_icm_v4.py"):
-                live_bytes = (ROOT_DIR / rel).read_bytes()
-                mat_bytes = (mat_dir / rel).read_bytes()
+                live_bytes = (ROOT_DIR / rel).read_bytes().replace(b"\r\n", b"\n")
+                mat_bytes = (mat_dir / rel).read_bytes().replace(b"\r\n", b"\n")
                 self.assertEqual(
                     hashlib.sha256(mat_bytes).hexdigest(),
                     hashlib.sha256(live_bytes).hexdigest(),

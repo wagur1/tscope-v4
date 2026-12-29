@@ -574,8 +574,8 @@ class KaggleCliKernelPackagingTests(unittest.TestCase):
         decoded = mod.decode_embedded_eval_script()
         disk_bytes = (ROOT_DIR / "scripts" / "eval_mpeg_vcm_v4.py").read_bytes()
         self.assertEqual(
-            decoded,
-            disk_bytes,
+            decoded.replace(b"\r\n", b"\n"),
+            disk_bytes.replace(b"\r\n", b"\n"),
             "Embedded kernel payload is out of sync with scripts/eval_mpeg_vcm_v4.py!",
         )
 

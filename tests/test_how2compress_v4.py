@@ -553,7 +553,11 @@ class How2CompressV4Tests(unittest.TestCase):
         decoded_bytes = gzip.decompress(base64.b64decode(b64_str))
         disk_bytes = script_path.read_bytes()
         self.assertEqual(hashlib.sha256(decoded_bytes).hexdigest(), expected_sha)
-        self.assertEqual(decoded_bytes, disk_bytes, "Notebook embedded script drifted from scripts/eval_how2compress_v4.py")
+        self.assertEqual(
+            decoded_bytes.replace(b"\r\n", b"\n"),
+            disk_bytes.replace(b"\r\n", b"\n"),
+            "Notebook embedded script drifted from scripts/eval_how2compress_v4.py",
+        )
 
         # Verify every CLI flag passed to eval_how2compress_v4.py is valid
         parser = build_arg_parser()
