@@ -200,12 +200,14 @@ class PreprocessingICMUNet(nn.Module):
         self,
         out_channels: Sequence[int] = (32, 64, 128, 256, 512),
         init_identity: bool = True,
+        use_grad_checkpoint: bool = False,
     ) -> None:
         super().__init__()
         if len(out_channels) != 5:
             raise ValueError(f"Expected 5 U-Net channel stages, got {out_channels}")
         c0, c1, c2, c3, c4 = [int(v) for v in out_channels]
         self.out_channels = (c0, c1, c2, c3, c4)
+        self.use_grad_checkpoint = bool(use_grad_checkpoint)
 
         # 6 QAL (Quantization Adaptation Layers), matching upstream channel dimensions exactly
         self.Scaling_Net1 = ScalingNet(32, hidden_units=c0, init_identity=init_identity)
@@ -243,6 +245,11 @@ class PreprocessingICMUNet(nn.Module):
             nn.init.normal_(final_conv.weight, mean=0.0, std=0.01)
             nn.init.constant_(final_conv.bias, 0.02)
 
+    def _ckpt(self, fn: nn.Module, *args: torch.Tensor) -> Any:
+        if self.use_grad_checkpoint and self.training and torch.is_grad_enabled():
+            return grad_checkpoint(fn, *args, use_reentrant=False)
+        return fn(*args)
+
     def forward(self, x: torch.Tensor, scaling_lambda: torch.Tensor) -> torch.Tensor:
         m1 = self.Scaling_Net1(scaling_lambda)
         m2 = self.Scaling_Net2(scaling_lambda)
@@ -251,15 +258,15 @@ class PreprocessingICMUNet(nn.Module):
         m5 = self.Scaling_Net5(scaling_lambda)
         m6 = self.Scaling_Net6(scaling_lambda)
 
-        out_1, out1 = self.d1(x)
-        out_2, out2 = self.d2(out1 * m1)
-        out_3, out3 = self.d3(out2 * m2)
-        out_4, out4 = self.d4(out3 * m3)
-        out5 = self.u1(out4, out_4)
-        out6 = self.u2(out5, out_3) * m4
-        out7 = self.u3(out6, out_2) * m5
-        out8 = self.u4(out7, out_1) * m6
-        return self.o(out8)
+        out_1, out1 = self._ckpt(self.d1, x)
+        out_2, out2 = self._ckpt(self.d2, out1 * m1)
+        out_3, out3 = self._ckpt(self.d3, out2 * m2)
+        out_4, out4 = self._ckpt(self.d4, out3 * m3)
+        out5 = self._ckpt(self.u1, out4, out_4)
+        out6 = self._ckpt(self.u2, out5, out_3) * m4
+        out7 = self._ckpt(self.u3, out6, out_2) * m5
+        out8 = self._ckpt(self.u4, out7, out_1) * m6
+        return self._ckpt(self.o, out8)
 
 
 # Exact upstream class-name alias
@@ -281,6 +288,7 @@ class Preprocessor(nn.Module):
         self,
         out_channels: Sequence[int] = (32, 64, 128, 256, 512),
         init_identity: bool = True,
+        use_grad_checkpoint: bool = False,
     ) -> None:
         super().__init__()
         # Upper 1x1 pixel-transform branch
@@ -292,7 +300,11 @@ class Preprocessor(nn.Module):
         self.Scaling_Net2 = ScalingNet(16, 3, init_identity=init_identity)
 
         # Lower semantic U-Net branch
-        self.UNet = PreprocessingICMUNet(out_channels=out_channels, init_identity=init_identity)
+        self.UNet = PreprocessingICMUNet(
+            out_channels=out_channels,
+            init_identity=init_identity,
+            use_grad_checkpoint=use_grad_checkpoint,
+        )
 
         if init_identity:
             self._init_upper_branch_identity()
@@ -343,6 +355,7 @@ class PreprocessingICM(nn.Module):
         self.pre_processor = Preprocessor(
             out_channels=self.out_channels,
             init_identity=self.init_identity,
+            use_grad_checkpoint=self.use_grad_checkpoint,
         )
 
     def _resolve_conditioning(
@@ -399,10 +412,7 @@ class PreprocessingICM(nn.Module):
         else:
             x_in = frames
 
-        if self.use_grad_checkpoint and self.training and torch.is_grad_enabled() and x_in.requires_grad:
-            raw = grad_checkpoint(self.pre_processor, x_in, scaling_lambda, use_reentrant=False)
-        else:
-            raw = self.pre_processor(x_in, scaling_lambda)
+        raw = self.pre_processor(x_in, scaling_lambda)
 
         if pad_h > 0 or pad_w > 0:
             raw = raw[..., :h, :w]

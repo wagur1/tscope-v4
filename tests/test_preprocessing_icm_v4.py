@@ -40,11 +40,14 @@ from models.preprocessing_icm import (
 )
 from scripts.experiment_protocol import CRFS, SCHEMA_VERSION
 from scripts.run_preprocessing_icm_v4 import (
+    _is_valid_kitti_mots_dir,
+    _is_valid_kitti_mots_rle_txt,
     benchmark_preprocessing_icm_complexity,
     check_anchor_parity,
     discover_datasets_under_root,
     evaluate_preprocessing_icm_suite,
     parse_args,
+    resolve_all_dataset_roots,
     train_preprocessing_icm,
     write_summary_reports,
 )
@@ -397,6 +400,90 @@ class PreprocessingICMV4Tests(unittest.TestCase):
             self.assertEqual(found["visdrone"], vd_base)
             self.assertEqual(found["davis"], davis)
             self.assertEqual(found["ua_detrac"], detrac)
+
+    def test_kitti_mots_discovery_rejects_calib_oxts_and_accepts_rle(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            k_in = Path(td) / "kaggle_input"
+            kitti_root = k_in / "datasets" / "leducnhuan" / "kitti-tracking" / "kitti_tracking"
+
+            # Training image_02 + label_02 + oxts
+            (kitti_root / "training" / "image_02" / "0000").mkdir(parents=True)
+            (kitti_root / "training" / "label_02").mkdir(parents=True)
+            (kitti_root / "training" / "label_02" / "0000.txt").write_text(
+                "0 0 Car 0 0 -1.5 100.0 150.0 200.0 250.0 1.5 1.6 4.0 1.0 1.5 10.0 0.1\n",
+                encoding="utf-8",
+            )
+            (kitti_root / "training" / "label_02" / "0002.txt").write_text(
+                "0 1 Pedestrian 0 0 -0.2 50.0 120.0 90.0 220.0 1.7 0.6 0.8 0.5 1.4 8.0 0.0\n",
+                encoding="utf-8",
+            )
+            (kitti_root / "training" / "oxts").mkdir(parents=True)
+            for seq in ("0000.txt", "0002.txt"):
+                (kitti_root / "training" / "oxts" / seq).write_text(
+                    "49.011212804408 8.4228850417969 112.83492279053 0.022447 1e-05 -1.221909\n",
+                    encoding="utf-8",
+                )
+
+            # Testing calib files matching real Kaggle leducnhuan/kitti-tracking failure
+            calib_dir = kitti_root / "testing" / "calib"
+            calib_dir.mkdir(parents=True)
+            for seq in ("0000.txt", "0002.txt"):
+                (calib_dir / seq).write_text(
+                    "P0: 7.215377e+02 0.000000e+00 6.095593e+02 0.000000e+00 "
+                    "0.000000e+00 7.215377e+02 1.728540e+02 0.000000e+00\n",
+                    encoding="utf-8",
+                )
+
+            self.assertFalse(_is_valid_kitti_mots_rle_txt(calib_dir / "0000.txt"))
+            self.assertFalse(_is_valid_kitti_mots_rle_txt(kitti_root / "training" / "oxts" / "0000.txt"))
+            self.assertFalse(_is_valid_kitti_mots_rle_txt(kitti_root / "training" / "label_02" / "0000.txt"))
+            self.assertFalse(_is_valid_kitti_mots_dir(calib_dir))
+
+            # Must discover KITTI training root while strictly NOT misclassifying calib/oxts/label_02 as kitti_mots
+            found = discover_datasets_under_root([k_in])
+            self.assertEqual(found["kitti"], kitti_root / "training")
+            self.assertNotIn("kitti_mots", found)
+
+            # resolve_all_dataset_roots must clear an explicit invalid kitti_mots_root pointing at testing/calib
+            args_bad = parse_args([
+                "--mode", "train",
+                "--out_dir", str(Path(td) / "out"),
+                "--cache_dir", str(Path(td) / "cache"),
+                "--auto_discover_datasets",
+                "--search_roots", str(k_in),
+                "--kitti_mots_root", str(calib_dir),
+            ])
+            resolved_bad = resolve_all_dataset_roots(args_bad)
+            self.assertEqual(resolved_bad["kitti"], str(kitti_root / "training"))
+            self.assertEqual(resolved_bad["kitti_mots"], "")
+
+            # Genuine KITTI-MOTS RLE instances_txt/{0000.txt,0002.txt} MUST be recognized
+            mots_dir = Path(td) / "cache" / "mots_gt" / "kitti_mots" / "instances_txt"
+            mots_dir.mkdir(parents=True)
+            (mots_dir / "0000.txt").write_text("0 1000 1 375 1242 Wc:100O100\n", encoding="utf-8")
+            (mots_dir / "0002.txt").write_text("0 2001 2 375 1242 aB3c4d\n", encoding="utf-8")
+
+            self.assertTrue(_is_valid_kitti_mots_rle_txt(mots_dir / "0000.txt"))
+            self.assertTrue(_is_valid_kitti_mots_rle_txt(mots_dir / "0002.txt"))
+            self.assertTrue(_is_valid_kitti_mots_dir(mots_dir))
+
+            found_with_mots = discover_datasets_under_root([k_in, Path(td) / "cache"])
+            self.assertEqual(found_with_mots["kitti"], kitti_root / "training")
+            self.assertEqual(found_with_mots["kitti_mots"], mots_dir)
+
+    def test_stage_grad_checkpoint_trains_with_non_grad_input(self) -> None:
+        torch.manual_seed(11)
+        model = PreprocessingICM(init_identity=True, use_grad_checkpoint=True)
+        model.train()
+        x = torch.rand(2, 2, 3, 64, 96)  # requires_grad is False (standard DataLoader input)
+        self.assertFalse(x.requires_grad)
+        out = model(x, qp=torch.tensor([27.0, 42.0]))
+        loss = (out["i_edit"] - 0.5).pow(2).mean()
+        loss.backward()
+        for name, param in model.named_parameters():
+            self.assertIsNotNone(param.grad, msg=f"Missing grad on {name} under grad_checkpoint")
+            self.assertTrue(bool(torch.isfinite(param.grad).all()), msg=f"Non-finite grad on {name}")
+            self.assertGreater(float(param.grad.abs().sum().item()), 0.0, msg=f"Zero grad on {name}")
 
     def test_kaggle_cli_metadata_and_standalone_kernel_bootstrap(self) -> None:
         kdir = ROOT_DIR / "kaggle_kernels" / "preprocessing_icm_v4"

@@ -33,6 +33,7 @@ import os
 import shutil
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -72,6 +73,15 @@ from video_codecs.hybrid_x265_ste import HybridX265STE, has_ffmpeg_encoder
 
 DAVIS_2017_ZIP_URL = "https://data.vision.ee.ethz.ch/csergi/share/davis/DAVIS-2017-trainval-480p.zip"
 
+_NON_MOTS_DIR_NAMES = frozenset({
+    "label_02",
+    "calib",
+    "oxts",
+    "velodyne",
+    "image_02",
+    "image_03",
+})
+
 # Exact clip counts matching `outputs_v4_multidomain/eval_reports/eval_*_x265_ldp.json`
 DEFAULT_DATASET_MAX_CLIPS: Dict[str, int] = {
     "mot17": 0,       # All 51 held-out clips (MOT17-11 + MOT17-13)
@@ -108,6 +118,60 @@ def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     tmp.replace(path)
+
+
+def _is_valid_kitti_mots_rle_txt(path: Path) -> bool:
+    """
+    Validates that `path` is a genuine KITTI-MOTS RLE `.txt` annotation file
+    (`frame_idx track_id class_id img_h img_w rle_token`), rejecting KITTI Tracking
+    `calib/`, `oxts/`, `label_02/`, and other non-MOTS `.txt` files.
+    """
+    if not path.is_file() or path.parent.name.lower() in _NON_MOTS_DIR_NAMES:
+        return False
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                parts = s.split(maxsplit=5)
+                if len(parts) < 6:
+                    return False
+                frame_idx = int(parts[0])
+                track_id = int(parts[1])
+                cls_id = int(parts[2])
+                img_h = int(parts[3])
+                img_w = int(parts[4])
+                rle_token = parts[5].strip()
+                return (
+                    frame_idx >= 0
+                    and track_id >= 0
+                    and cls_id in (1, 2, 10)
+                    and img_h > 0
+                    and img_w > 0
+                    and len(rle_token) > 0
+                )
+    except (OSError, ValueError):
+        return False
+    return False
+
+
+def _is_valid_kitti_mots_dir(path: Path) -> bool:
+    """Checks whether `path` is a genuine KITTI-MOTS RLE `.txt` or 16-bit PNG mask directory."""
+    if not path.is_dir() or path.name.lower() in _NON_MOTS_DIR_NAMES:
+        return False
+    for fname in ("0000.txt", "0002.txt"):
+        cand = path / fname
+        if cand.is_file() and _is_valid_kitti_mots_rle_txt(cand):
+            return True
+    for cand in sorted(path.rglob("*.txt"))[:25]:
+        if _is_valid_kitti_mots_rle_txt(cand):
+            return True
+    for seq_name in ("0000", "0002"):
+        seq_dir = path / seq_name
+        if seq_dir.is_dir() and any(seq_dir.glob("*.png")):
+            return True
+    return False
 
 
 def discover_datasets_under_root(search_roots: Sequence[Path]) -> Dict[str, Path]:
@@ -169,7 +233,10 @@ def discover_datasets_under_root(search_roots: Sequence[Path]) -> Dict[str, Path
         # 6. Pre-cached KITTI-MOTS RLE `.txt` directory (e.g. `0000.txt` .. `0020.txt`)
         if "kitti_mots" not in found:
             for txt_0000 in sorted(root.rglob("0000.txt")):
-                if txt_0000.parent.name != "label_02" and (txt_0000.parent / "0002.txt").is_file():
+                if txt_0000.parent.name.lower() in _NON_MOTS_DIR_NAMES:
+                    continue
+                txt_0002 = txt_0000.parent / "0002.txt"
+                if _is_valid_kitti_mots_rle_txt(txt_0000) and _is_valid_kitti_mots_rle_txt(txt_0002):
                     found["kitti_mots"] = txt_0000.parent
                     break
 
@@ -215,8 +282,11 @@ def ensure_kitti_mots_gt_downloaded(cache_dir: Path) -> Optional[Path]:
         kitti_dir = mots_cache / "kitti_mots"
         if kitti_dir.is_dir():
             for p in sorted(kitti_dir.rglob("0000.txt")):
-                return p.parent
-            return kitti_dir
+                if _is_valid_kitti_mots_rle_txt(p):
+                    return p.parent
+            for p in sorted(kitti_dir.rglob("*.txt")):
+                if _is_valid_kitti_mots_rle_txt(p):
+                    return p.parent
     except Exception as exc:
         print(f"[Dataset] Warning: RWTH KITTI-MOTS RLE download unavailable ({exc}).", flush=True)
     return None
@@ -244,6 +314,14 @@ def resolve_all_dataset_roots(args: argparse.Namespace) -> Dict[str, str]:
         "davis": _pick(args.davis_root, "davis"),
         "ua_detrac": _pick(args.ua_detrac_root, "ua_detrac"),
     }
+
+    if roots["kitti_mots"] and not _is_valid_kitti_mots_dir(Path(roots["kitti_mots"])):
+        print(
+            f"[Datasets] Warning: Ignoring invalid kitti_mots path '{roots['kitti_mots']}' "
+            f"(not a valid KITTI-MOTS RLE/PNG directory).",
+            flush=True,
+        )
+        roots["kitti_mots"] = ""
 
     cache_dir = Path(args.cache_dir)
     if not roots["davis"] and args.auto_download_davis:
@@ -441,9 +519,21 @@ def train_preprocessing_icm(
 
     train_ds, val_ds_map = build_multidomain_train_and_val(args, roots)
 
+    auto_grad_ckpt = False
+    if device.type == "cuda" and not args.grad_checkpoint:
+        total_vram_gb = float(torch.cuda.get_device_properties(device).total_memory) / (1024.0 ** 3)
+        batch_px = int(args.batch_size) * int(args.clip_len) * int(args.img_h) * int(args.img_w)
+        if total_vram_gb <= 20.0 and batch_px >= (2 * 4 * 384 * 640):
+            auto_grad_ckpt = True
+            print(
+                f"[Memory] Auto-enabling stage-wise gradient checkpointing for {total_vram_gb:.1f} GB GPU "
+                f"(B={args.batch_size}, T={args.clip_len}, {args.img_w}x{args.img_h}).",
+                flush=True,
+            )
+
     model = PreprocessingICM(
         init_identity=True,
-        use_grad_checkpoint=bool(args.grad_checkpoint),
+        use_grad_checkpoint=bool(args.grad_checkpoint or auto_grad_ckpt),
     ).to(device)
     params_info = model.count_parameters()
     print(f"[Model] PreprocessingICM + 8x QAL ScalingNet: {params_info}", flush=True)
@@ -482,11 +572,20 @@ def train_preprocessing_icm(
     use_bf16 = bool(
         device.type == "cuda"
         and torch.cuda.get_device_capability(device)[0] >= 8
+        and torch.cuda.is_bf16_supported()
         and not args.disable_bf16
     )
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_amp = bool(device.type == "cuda" and not args.disable_amp)
     scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and not use_bf16))
+    if device.type == "cuda":
+        cc = torch.cuda.get_device_capability(device)
+        print(
+            f"[AMP] device={torch.cuda.get_device_name(device)} cc={cc[0]}.{cc[1]} "
+            f"use_amp={use_amp} amp_dtype={amp_dtype} grad_scaler={scaler.is_enabled()} "
+            f"grad_checkpoint={model.use_grad_checkpoint}",
+            flush=True,
+        )
 
     steps_per_epoch = max(1, math.ceil(len(train_ds) / max(1, int(args.batch_size))))
     total_steps = max(1, int(args.epochs) * steps_per_epoch)
@@ -518,6 +617,8 @@ def train_preprocessing_icm(
             optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         if "scheduler_state_dict" in ckpt:
             scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+        if scaler.is_enabled() and isinstance(ckpt.get("scaler_state_dict"), dict):
+            scaler.load_state_dict(ckpt["scaler_state_dict"])
         start_epoch = int(ckpt.get("epoch", 0)) + 1
         global_step = int(ckpt.get("global_step", (start_epoch - 1) * steps_per_epoch))
         best_val = float(ckpt.get("best_val", best_val))
@@ -639,17 +740,21 @@ def train_preprocessing_icm(
                 continue
 
             if scaler.is_enabled():
+                prev_scale = scaler.get_scale()
                 scaler.scale(loss_total).backward()
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 scaler.step(optimizer)
                 scaler.update()
+                step_taken = scaler.get_scale() >= prev_scale
             else:
                 loss_total.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
+                step_taken = True
 
-            scheduler.step()
+            if step_taken:
+                scheduler.step()
             global_step += 1
             eff_decay = min(float(args.ema_decay), float(1 + global_step) / float(10 + global_step))
             _update_ema(ema_model, model, decay=eff_decay)
@@ -678,7 +783,11 @@ def train_preprocessing_icm(
         per_dom_val: Dict[str, Any] = {}
         is_best = False
         if (epoch % max(1, int(args.val_every)) == 0) or (epoch == int(args.epochs)):
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
             val_loss, per_dom_val = _evaluate_val(ema_model)
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
             cmp_metric = val_loss if math.isfinite(val_loss) else mean_train_loss
             if math.isfinite(cmp_metric) and cmp_metric < best_val:
                 best_val = cmp_metric
@@ -722,6 +831,7 @@ def train_preprocessing_icm(
             "ema_state_dict": ema_model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "scheduler_state_dict": scheduler.state_dict(),
+            "scaler_state_dict": scaler.state_dict() if scaler.is_enabled() else None,
             "history": history,
         }
         torch.save(ckpt_payload, out_dir / "latest.pt")
@@ -752,6 +862,9 @@ def train_preprocessing_icm(
             "history": history,
         }
         _atomic_write_json(out_dir / "train_metrics.json", metrics_payload)
+
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
 
     best_ckpt = out_dir / "best_ema.pt"
     if not best_ckpt.is_file() and (out_dir / "latest.pt").is_file():
@@ -785,9 +898,11 @@ def benchmark_preprocessing_icm_complexity(
         if res_name not in RES_PRESETS:
             continue
         h, w = RES_PRESETS[res_name]
+        # Scale eval frame chunk size inversely with pixel area so 1080p never OOMs 15 GB Tesla T4
+        eff_chunk = max(1, min(8, int(round(8.0 * float(384 * 640) / max(1.0, float(h * w))))))
         x = torch.rand((1, gop_len, 3, h, w), device=device, dtype=torch.float32)
         # Warmup
-        _ = model(x[:, : min(4, gop_len)], fam, sev)
+        _ = model(x[:, : min(4, gop_len)], fam, sev, chunk_size=eff_chunk)
         if device.type == "cuda":
             torch.cuda.synchronize(device)
             torch.cuda.reset_peak_memory_stats(device)
@@ -795,7 +910,7 @@ def benchmark_preprocessing_icm_complexity(
         lats_ms: List[float] = []
         for _ in range(max(1, int(timed_reps))):
             t0 = time.perf_counter()
-            _ = model(x, fam, sev)
+            _ = model(x, fam, sev, chunk_size=eff_chunk)
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
             lats_ms.append((time.perf_counter() - t0) * 1000.0 / float(gop_len))
@@ -808,7 +923,10 @@ def benchmark_preprocessing_icm_complexity(
         mean_ms = float(np.mean(lats_ms))
         p95_ms = float(np.percentile(lats_ms, 95))
         gmacs_info = model.estimate_gmacs(height=h, width=w, clip_len=gop_len)
-        fc_gmacs = _estimate_tensor_gmacs(model, lambda: model(x[:, :1], fam, sev), 1)
+        fc_gmacs = _estimate_tensor_gmacs(model, lambda: model(x[:, :1], fam, sev, chunk_size=1), 1)
+        del x
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
         per_res[res_name] = {
             "height": h,
             "width": w,
@@ -1197,21 +1315,31 @@ def evaluate_preprocessing_icm_suite(
                     continue
                 if seg_eval is None and need_seg:
                     seg_eval = InstanceSegEvaluator(device, img_hw=img_hw, include_yolo=bool(args.include_yolov8s))
-                rep = evaluate_mots_instance_seg(
-                    dataset_key=ds_key,
-                    data_root=droot,
-                    mots_gt_dir=roots["kitti_mots"] if ds_key == "kitti_mots" else "",
-                    out_dir=out_dir,
-                    models_reg=models_reg,
-                    seg_eval=seg_eval,
-                    codec_name=cname,
-                    codec=codec,
-                    device=device,
-                    img_hw=img_hw,
-                    crfs=args.crfs,
-                    gop_len=int(args.gop_len),
-                    max_clips=eff_max_clips,
-                )
+                try:
+                    rep = evaluate_mots_instance_seg(
+                        dataset_key=ds_key,
+                        data_root=droot,
+                        mots_gt_dir=roots["kitti_mots"] if ds_key == "kitti_mots" else "",
+                        out_dir=out_dir,
+                        models_reg=models_reg,
+                        seg_eval=seg_eval,
+                        codec_name=cname,
+                        codec=codec,
+                        device=device,
+                        img_hw=img_hw,
+                        crfs=args.crfs,
+                        gop_len=int(args.gop_len),
+                        max_clips=eff_max_clips,
+                    )
+                except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                    print(f"[Eval] Warning: {ds_key} GT download unavailable ({exc}); skipping {ds_key}.", flush=True)
+                    rep = {
+                        "schema_version": SCHEMA_VERSION,
+                        "dataset": ds_key,
+                        "codec": cname,
+                        "status": "skipped",
+                        "reason": f"{ds_key} MOTS GT download unavailable: {exc}",
+                    }
                 benchmarks[rep_key] = rep
                 anchor_parity[rep_key] = check_anchor_parity(ds_key, cname, rep, ref_eval_dir)
                 _atomic_write_json(rep_file, rep)
