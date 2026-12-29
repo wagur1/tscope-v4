@@ -1,0 +1,20 @@
+{
+  "id": "baooo25r/t-scope-v4-preprocessing-icm",
+  "title": "T-SCOPE v4 Preprocessing ICM",
+  "code_file": "preprocessing_icm_v4_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "ahmedsamir1598/mot17challenge",
+    "ismailelbouknify/mot-20",
+    "leducnhuan/kitti-tracking",
+    "huseyincavus/visdrone2019-vid"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
