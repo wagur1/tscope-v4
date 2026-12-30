@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "arch": "preprocessing_icm_qal",
+  "device": "Tesla T4",
+  "gop_len": 32,
+  "params": {
+    "total": 9461537,
+    "params_millions": 9.4615,
+    "unet_core": 9422211,
+    "upper_1x1_branch": 24,
+    "qal_scaling_nets": 39302
+  },
+  "resolutions": {
+    "384p": {
+      "height": 384,
+      "width": 640,
+      "ms_per_frame": 40.655,
+      "p95_ms_per_frame": 41.08,
+      "fps": 24.6,
+      "gmacs_per_frame": 50.0687,
+      "gmacs_flop_counter": 50.0687,
+      "peak_vram_mb": 5190.59
+    },
+    "480p": {
+      "height": 480,
+      "width": 848,
+      "ms_per_frame": 86.966,
+      "p95_ms_per_frame": 87.361,
+      "fps": 11.5,
+      "gmacs_per_frame": 82.9263,
+      "gmacs_flop_counter": 82.9263,
+      "peak_vram_mb": 5945.84
+    },
+    "720p": {
+      "height": 720,
+      "width": 1280,
+      "ms_per_frame": 185.509,
+      "p95_ms_per_frame": 187.599,
+      "fps": 5.39,
+      "gmacs_per_frame": 187.7576,
+      "gmacs_flop_counter": 187.7576,
+      "peak_vram_mb": 2562.49
+    },
+    "1080p": {
+      "height": 1088,
+      "width": 1920,
+      "ms_per_frame": 460.434,
+      "p95_ms_per_frame": 471.854,
+      "fps": 2.17,
+      "gmacs_per_frame": 425.5839,
+      "gmacs_flop_counter": 425.5839,
+      "peak_vram_mb": 3663.11
+    }
+  }
+}

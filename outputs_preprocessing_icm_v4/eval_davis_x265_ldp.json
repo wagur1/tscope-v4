@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "dataset": "DAVIS-2017-val",
+  "codec": "x265_ldp",
+  "num_clips": 49,
+  "methods": {
+    "anchor": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.17418,
+          "maskrcnn_j_pct": 76.12,
+          "maskrcnn_f_pct": 31.24,
+          "maskrcnn_jf_pct": 53.68,
+          "yolov8s_seg_jf_pct": 51.55
+        },
+        "32": {
+          "total_bpp": 0.081435,
+          "maskrcnn_j_pct": 74.4,
+          "maskrcnn_f_pct": 29.19,
+          "maskrcnn_jf_pct": 51.8,
+          "yolov8s_seg_jf_pct": 49.89
+        },
+        "37": {
+          "total_bpp": 0.038792,
+          "maskrcnn_j_pct": 69.98,
+          "maskrcnn_f_pct": 24.84,
+          "maskrcnn_jf_pct": 47.41,
+          "yolov8s_seg_jf_pct": 45.98
+        },
+        "42": {
+          "total_bpp": 0.017592,
+          "maskrcnn_j_pct": 61.99,
+          "maskrcnn_f_pct": 18.68,
+          "maskrcnn_jf_pct": 40.33,
+          "yolov8s_seg_jf_pct": 37.28
+        }
+      },
+      "bdbr_maskrcnn_jf": 0.0,
+      "bdbr_yolov8s_seg_jf": 0.0
+    },
+    "preprocessing_icm": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.181466,
+          "maskrcnn_j_pct": 76.59,
+          "maskrcnn_f_pct": 31.77,
+          "maskrcnn_jf_pct": 54.18,
+          "yolov8s_seg_jf_pct": 51.67
+        },
+        "32": {
+          "total_bpp": 0.086688,
+          "maskrcnn_j_pct": 74.99,
+          "maskrcnn_f_pct": 29.74,
+          "maskrcnn_jf_pct": 52.36,
+          "yolov8s_seg_jf_pct": 50.13
+        },
+        "37": {
+          "total_bpp": 0.041799,
+          "maskrcnn_j_pct": 71.4,
+          "maskrcnn_f_pct": 26.16,
+          "maskrcnn_jf_pct": 48.78,
+          "yolov8s_seg_jf_pct": 47.05
+        },
+        "42": {
+          "total_bpp": 0.019013,
+          "maskrcnn_j_pct": 64.31,
+          "maskrcnn_f_pct": 20.65,
+          "maskrcnn_jf_pct": 42.48,
+          "yolov8s_seg_jf_pct": 39.68
+        }
+      },
+      "bdbr_maskrcnn_jf": -11.86,
+      "bdbr_yolov8s_seg_jf": -7.47
+    }
+  }
+}

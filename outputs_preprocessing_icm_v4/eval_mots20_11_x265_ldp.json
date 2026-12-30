@@ -1,0 +1,108 @@
+{
+  "schema_version": 3,
+  "dataset": "mots20_11",
+  "codec": "x265_ldp",
+  "num_clips": 28,
+  "methods": {
+    "anchor": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.222199,
+          "maskrcnn_mask_ap50_pct": 81.27,
+          "maskrcnn_mask_ap50_95_pct": 44.44,
+          "maskrcnn_pedestrian_ap50_pct": 81.27,
+          "yolov8s_seg_mask_ap50_pct": 77.14,
+          "yolov8s_seg_mask_ap50_95_pct": 41.47,
+          "yolov8s_seg_pedestrian_ap50_pct": 77.14
+        },
+        "32": {
+          "total_bpp": 0.101054,
+          "maskrcnn_mask_ap50_pct": 79.29,
+          "maskrcnn_mask_ap50_95_pct": 43.03,
+          "maskrcnn_pedestrian_ap50_pct": 79.29,
+          "yolov8s_seg_mask_ap50_pct": 75.4,
+          "yolov8s_seg_mask_ap50_95_pct": 40.4,
+          "yolov8s_seg_pedestrian_ap50_pct": 75.4
+        },
+        "37": {
+          "total_bpp": 0.044965,
+          "maskrcnn_mask_ap50_pct": 74.76,
+          "maskrcnn_mask_ap50_95_pct": 39.73,
+          "maskrcnn_pedestrian_ap50_pct": 74.76,
+          "yolov8s_seg_mask_ap50_pct": 72.23,
+          "yolov8s_seg_mask_ap50_95_pct": 38.18,
+          "yolov8s_seg_pedestrian_ap50_pct": 72.23
+        },
+        "42": {
+          "total_bpp": 0.019317,
+          "maskrcnn_mask_ap50_pct": 66.46,
+          "maskrcnn_mask_ap50_95_pct": 32.56,
+          "maskrcnn_pedestrian_ap50_pct": 66.46,
+          "yolov8s_seg_mask_ap50_pct": 64.9,
+          "yolov8s_seg_mask_ap50_95_pct": 32.21,
+          "yolov8s_seg_pedestrian_ap50_pct": 64.9
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": 0.0,
+      "bdbr_maskrcnn_mask_ap50_95": 0.0,
+      "bdbr_maskrcnn_pedestrian_ap50": 0.0,
+      "bdbr_yolov8s_seg_mask_ap50": 0.0,
+      "bdbr_yolov8s_seg_mask_ap50_95": 0.0,
+      "bdbr_yolov8s_seg_pedestrian_ap50": 0.0
+    },
+    "preprocessing_icm": {
+      "per_qp": {
+        "27": {
+          "total_bpp": 0.25814,
+          "maskrcnn_mask_ap50_pct": 81.36,
+          "maskrcnn_mask_ap50_95_pct": 44.56,
+          "maskrcnn_pedestrian_ap50_pct": 81.36,
+          "yolov8s_seg_mask_ap50_pct": 77.97,
+          "yolov8s_seg_mask_ap50_95_pct": 42.03,
+          "yolov8s_seg_pedestrian_ap50_pct": 77.97
+        },
+        "32": {
+          "total_bpp": 0.119622,
+          "maskrcnn_mask_ap50_pct": 79.44,
+          "maskrcnn_mask_ap50_95_pct": 43.79,
+          "maskrcnn_pedestrian_ap50_pct": 79.44,
+          "yolov8s_seg_mask_ap50_pct": 76.29,
+          "yolov8s_seg_mask_ap50_95_pct": 41.38,
+          "yolov8s_seg_pedestrian_ap50_pct": 76.29
+        },
+        "37": {
+          "total_bpp": 0.053316,
+          "maskrcnn_mask_ap50_pct": 76.54,
+          "maskrcnn_mask_ap50_95_pct": 41.32,
+          "maskrcnn_pedestrian_ap50_pct": 76.54,
+          "yolov8s_seg_mask_ap50_pct": 74.16,
+          "yolov8s_seg_mask_ap50_95_pct": 39.55,
+          "yolov8s_seg_pedestrian_ap50_pct": 74.16
+        },
+        "42": {
+          "total_bpp": 0.022842,
+          "maskrcnn_mask_ap50_pct": 69.88,
+          "maskrcnn_mask_ap50_95_pct": 35.78,
+          "maskrcnn_pedestrian_ap50_pct": 69.88,
+          "yolov8s_seg_mask_ap50_pct": 68.84,
+          "yolov8s_seg_mask_ap50_95_pct": 35.17,
+          "yolov8s_seg_pedestrian_ap50_pct": 68.84
+        }
+      },
+      "bdbr_maskrcnn_mask_ap50": -6.34,
+      "bdbr_maskrcnn_mask_ap50_95": -14.85,
+      "bdbr_maskrcnn_pedestrian_ap50": -6.34,
+      "bdbr_yolov8s_seg_mask_ap50": -21.69,
+      "bdbr_yolov8s_seg_mask_ap50_95": -22.52,
+      "bdbr_yolov8s_seg_pedestrian_ap50": -21.69,
+      "bdbr_maskrcnn_mask_ap50_ci95": [
+        -18.32086353001215,
+        0.5140543287966157
+      ],
+      "bdbr_yolov8s_seg_mask_ap50_ci95": [
+        -37.285474097664526,
+        -3.5196943635220466
+      ]
+    }
+  }
+}
