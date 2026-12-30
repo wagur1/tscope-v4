@@ -16,6 +16,32 @@ import torch.nn.functional as F
 
 _FFMPEG_FILTER_SCRIPT_FLAG: Optional[str] = None
 
+# Calibrated cross-codec CRF mappings matching HEVC CRF [27, 32, 37, 42] rate-accuracy dynamic range
+# (legacy qp*1.15 left VP9/SVT-AV1 in the flat high-rate regime with <0.8 pp AP variation across CRFs)
+VP9_CRF_MAP: Dict[int, int] = {27: 40, 32: 48, 37: 55, 42: 61}
+SVTAV1_CRF_MAP: Dict[int, int] = {27: 38, 32: 46, 37: 54, 42: 62}
+
+
+def map_cross_codec_crf(family_id: int, qp: int) -> int:
+    """Maps nominal HEVC CRF/QP into an operating-range CRF/QP for VP9, SVT-AV1, or VVenC."""
+    fam = int(family_id)
+    q = int(qp)
+    if fam == 2:
+        if q in VP9_CRF_MAP:
+            return VP9_CRF_MAP[q]
+        if q >= 45:
+            return min(63, max(0, q))
+        return min(63, max(0, int(round(q * 1.40 + 2.0))))
+    if fam == 3:
+        if q in SVTAV1_CRF_MAP:
+            return SVTAV1_CRF_MAP[q]
+        if q >= 45:
+            return min(63, max(1, q))
+        return min(63, max(1, int(round(q * 1.60 - 5.0))))
+    if fam == 4:
+        return min(63, max(0, q))
+    return q
+
 
 def has_ffmpeg_encoder(encoder_name: str) -> bool:
     """Checks whether `ffmpeg` is installed and supports `encoder_name`."""
@@ -560,9 +586,9 @@ class HybridX265STE(nn.Module):
             raise RuntimeError("Real codec evaluation requires both `ffmpeg` and `ffprobe` in PATH.")
 
         fam = int(family_id.item()) if isinstance(family_id, torch.Tensor) else int(family_id)
-        if fam not in (0, 1, 2, 3):
+        if fam not in (0, 1, 2, 3, 4):
             raise ValueError(
-                f"Unsupported codec family_id={fam}; expected 0 (libx265), 1 (libx264), 2 (libvpx-vp9), or 3 (libsvtav1)."
+                f"Unsupported codec family_id={fam}; expected 0 (libx265), 1 (libx264), 2 (libvpx-vp9), 3 (libsvtav1), or 4 (libvvenc)."
             )
 
         t, _, h, w = clip.shape
@@ -581,12 +607,14 @@ class HybridX265STE(nn.Module):
             torch.clamp(clip, 0.0, 1.0).float().permute(0, 2, 3, 1).cpu().numpy() * 255.0
         ).round().astype(np.uint8)
 
-        # Pixel pre-editing cross-codec evaluation for VP9 / SVT-AV1 ignores ROI Delta-QP
+        # Pixel pre-editing cross-codec evaluation for VP9 / SVT-AV1 / VVenC ignores ROI Delta-QP
         vf_args = (
             self._build_addroi_filter_from_mask_or_offsets(ctu_qp_offsets, h, w)
             if fam in (0, 1)
             else []
         )
+        # libvvenc only supports 10-bit yuv420p10le and requires .mp4 (mkv drops frames on decode)
+        target_pix_fmt = "yuv420p10le" if fam == 4 else "yuv420p"
 
         with tempfile.TemporaryDirectory() as tmpdir:
             raw_in = Path(tmpdir) / "in.rgb"
@@ -642,8 +670,7 @@ class HybridX265STE(nn.Module):
                 ]
             elif fam == 2:
                 encoder_name = "libvpx-vp9"
-                # Map HEVC CRF [27,32,37,42] into VP9 CRF [32,38,44,50] or keep proportional mapping
-                vp9_crf = min(63, max(0, int(round(qp * 1.15))))
+                vp9_crf = map_cross_codec_crf(2, qp)
                 codec_args = [
                     "-c:v",
                     "libvpx-vp9",
@@ -662,9 +689,9 @@ class HybridX265STE(nn.Module):
                     "-auto-alt-ref",
                     "0",
                 ]
-            else:
+            elif fam == 3:
                 encoder_name = "libsvtav1"
-                av1_crf = min(63, max(1, int(round(qp * 1.15))))
+                av1_crf = map_cross_codec_crf(3, qp)
                 codec_args = [
                     "-c:v",
                     "libsvtav1",
@@ -674,6 +701,21 @@ class HybridX265STE(nn.Module):
                     "8",
                     "-g",
                     str(eff_gop),
+                ]
+            else:
+                encoder_name = "libvvenc"
+                vvc_qp = map_cross_codec_crf(4, qp)
+                codec_args = [
+                    "-c:v",
+                    "libvvenc",
+                    "-preset",
+                    "faster",
+                    "-qp",
+                    str(vvc_qp),
+                    "-qpa",
+                    "0",
+                    "-vvenc-params",
+                    f"intraperiod={eff_gop}",
                 ]
 
             thread_flags = (
@@ -705,7 +747,7 @@ class HybridX265STE(nn.Module):
                 + codec_args
                 + [
                     "-pix_fmt",
-                    "yuv420p",
+                    target_pix_fmt,
                     str(bitstream),
                 ]
             )
@@ -765,7 +807,7 @@ class HybridX265STE(nn.Module):
                     + safe_codec_args
                     + [
                         "-pix_fmt",
-                        "yuv420p",
+                        target_pix_fmt,
                         str(bitstream),
                     ]
                 )
@@ -798,7 +840,7 @@ class HybridX265STE(nn.Module):
                         + safe_codec_args
                         + [
                             "-pix_fmt",
-                            "yuv420p",
+                            target_pix_fmt,
                             str(bitstream),
                         ]
                     )
@@ -824,9 +866,9 @@ class HybridX265STE(nn.Module):
 
             streams = probe_data.get("streams", [])
             stream_pix_fmt = str(streams[0].get("pix_fmt", "")) if streams else ""
-            if stream_pix_fmt != "yuv420p":
+            if stream_pix_fmt != target_pix_fmt:
                 raise RuntimeError(
-                    f"Codec F13 violation: expected yuv420p bitstream, got pix_fmt='{stream_pix_fmt}'"
+                    f"Codec F13 violation: expected {target_pix_fmt} bitstream, got pix_fmt='{stream_pix_fmt}'"
                 )
 
             combined = probe_data.get("packets_and_frames", [])
@@ -888,7 +930,7 @@ class HybridX265STE(nn.Module):
                         if cand_pos not in matched_positions:
                             position = cand_pos
                             pkt_bytes = cand_size
-                if pkt_bytes is None and fam in (2, 3):
+                if pkt_bytes is None and fam in (2, 3, 4):
                     cand_pos = f"idx:{pf_idx}"
                     if cand_pos in packet_by_pos and cand_pos not in matched_positions:
                         position = cand_pos
@@ -906,7 +948,7 @@ class HybridX265STE(nn.Module):
                     )
                 pict_t = str(pf.get("pict_type", "")).strip()
                 if pict_t not in ("I", "P", "B"):
-                    if fam in (2, 3):
+                    if fam in (2, 3, 4):
                         pict_t = "I" if pf_idx == 0 else "P"
                     else:
                         raise RuntimeError(
@@ -1036,6 +1078,7 @@ class HybridX265STE(nn.Module):
             "gop_len": gop_len or t,
             "bframes": 0 if bframes is None else int(bframes),
         }
+        eff_qp = map_cross_codec_crf(meta0["family_id"], qp) if meta0["family_id"] in (2, 3, 4) else qp
         return {
             "video_recon": video_recon,
             "rate_per_frame": rate_per_frame,
@@ -1053,9 +1096,10 @@ class HybridX265STE(nn.Module):
             "family_id": meta0["family_id"],
             "gop_len": meta0["gop_len"],
             "bframes": meta0["bframes"],
+            "used_filter_script": bool(meta0.get("used_filter_script", False)),
             "bitrate_accounting": "mp4_video_packet_payload_excluding_container_and_global_headers",
             "rate_control_mode": (
-                f"encoder={meta0['encoder']}:crf={qp}:aq-mode=2:"
+                f"encoder={meta0['encoder']}:crf={eff_qp}:aq-mode=2:"
                 f"bframes={meta0['bframes']}:keyint={meta0['gop_len']}:pix_fmt={meta0['pix_fmt']}"
             ),
         }

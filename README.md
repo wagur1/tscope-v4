@@ -228,6 +228,23 @@ Quantifying semantic bit redistribution across four domains (`16` clips/domain, 
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE IWA`** | 0.060 / 0.030 | 24.51 | 26.16 | -1.65 | 0.9111 | 0.8728 |
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE Full`** | **0.058 / 0.030** | 24.96 | 25.78 | **-0.83** | 0.9224 | 0.8595 |
 
+### 3.9. Table IX — Zero-Shot MPEG-VCM `SFU-HW-Objects-v1` (`m59143`, 37 Clips, `640×384`)
+
+Zero-shot evaluation across the official MPEG-VCM `m59143` subset (`14` sequences across HEVC Classes `A–D`, `37` complete `GOP=32` clips resized to unified `640×384`, `libx265 LDP`, `CRF ∈ {27, 32, 37, 42}`, `15` active COCO classes including `10` non-vehicle classes, `10,000`-resample paired clip-block bootstrap 95% CIs). Full JSON: [`eval_sfu_hw_x265_ldp.json`](./outputs_v4_multidomain/eval_reports/eval_sfu_hw_x265_ldp.json) | Dataset tool: [`prepare_sfu_hw_dataset.py`](./scripts/prepare_sfu_hw_dataset.py) | Colab notebook: [`colab_v4_sfu_benchmark.ipynb`](./notebooks/colab_v4_sfu_benchmark.ipynb).
+
+| Method | Cls A FR50 | Cls B FR50 | Cls C FR50 | Cls D FR50 | Avg(A–D) FR50 | Pooled FR50 (95% CI) | Pooled FR95 | Avg(A–D) YO50 | Pooled YO50 (95% CI) | Pooled YO95 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct libx265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `Official SCOPE` *(arXiv '26)* | -14.08% | -4.60% | -12.11% | -1.75% | -8.13% | -5.26% `[-15.03, +2.83]` | -3.62% | -10.22% | -12.96% `[-34.59, +12.97]` | -17.69% |
+| `MPEG-VCM Spatial Resampling` | -31.82% | -8.47% | -11.53% | **-14.14%** | **-16.49%** | **-13.10%** `[-22.60, -1.93]` | -10.69% | -8.98% | +1.91% `[-22.85, +43.91]` | +9.74% |
+| `Detector-ROI addroi` | -11.32% | -10.22% | -11.48% | -2.90% | -8.98% | -8.26% `[-13.28, -1.70]` | -5.59% | -4.89% | -4.90% `[-23.05, +37.67]` | -7.67% |
+| **`T-SCOPE IWA` *(>198 FPS)*** | **-32.97%** | **-18.88%** | -12.01% | +22.63% | -10.31% | -3.93% `[-13.09, +11.20]` | +5.89% | -12.30% | -19.75% `[-34.99, +6.63]` | -15.76% |
+| **`T-SCOPE Full` *(Max Comp.)*** | -28.68% | -17.79% | **-12.28%** | +3.85% | -13.72% | -10.99% `[-22.84, +7.85]` | **-10.87%** | **-18.75%** | **-24.39%** `[-44.24, +5.31]` | **-24.85%** |
+
+- **Active COCO classes (15):** `person`, `bicycle`, `car`, `bus`, `truck`, plus 10 non-vehicle classes (`boat`, `chair`, `handbag`, `horse`, `hot dog`, `skateboard`, `stop sign`, `teddy bear`, `tie`, `umbrella`). MPEG-VCM `m59143` excludes `PeopleOnStreet` and Class `E`.
+- **High-resolution scaling & cross-detector transfer:** On `Class B (1080p, 12c)`, `T-SCOPE Full` achieves `-38.24% [-56.48, -10.67]` YO50 and `-36.61% [-51.88, -18.30]` YO95 (`T-SCOPE IWA`: `-35.18% [-50.67, -9.27]` YO50); on `Class C (WVGA, 12c)`, `T-SCOPE Full` reaches `-12.28% [-23.31, -1.81]` FR50. Pooled across all 37 clips, `T-SCOPE Full` leads unseen `YOLOv8s` (`-24.39%` YO50, `-24.85%` YO95) and strict Faster R-CNN `AP@[.5:.95]` (`-10.87%` FR95), whereas `MPEG-VCM Spatial Resampling` leads FR50 (`-13.10%`) but degrades on unseen `YOLOv8s` (`+1.91%` YO50, `+9.74%` YO95).
+- **Low-resolution Class D limitation (`416×240` upsampled to `640×384`):** Upscaled small-frame Class `D` leaves little static background for rate reallocation (`IWA`: `+22.63%` FR50, `Full`: `+3.85%` FR50, `Spatial Resampling`: `-14.14%` FR50 but `+20.27%` YO50).
+
 ---
 
 ## 4. Positioning in VCM Literature & Qualitative Demonstrations

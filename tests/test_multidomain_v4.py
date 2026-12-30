@@ -16,7 +16,11 @@ if str(ROOT_DIR) not in sys.path:
 
 from models.model_factory import build_tscope_model, load_tscope_checkpoint
 from models.temporal_scope_v4 import TemporalSCOPEv4Pretrained
-from scripts.eval_multidomain_suite import _compute_j_and_f_score
+from scripts.eval_multidomain_suite import (
+    _compute_j_and_f_score,
+    _compute_multiclass_bootstrap_cis,
+    benchmark_v4_wallclock_and_complexity,
+)
 from scripts.train_multidomain_colab import train_multidomain
 from vcm_datasets.multi_domain_dataset import BalancedMultiDomainVideoDataset
 from vcm_datasets.vcm_video_datasets import (
@@ -29,7 +33,7 @@ from vcm_datasets.vcm_video_datasets import (
     parse_ua_detrac_xml_file,
     parse_visdrone_vid_gt_file,
 )
-from video_codecs.hybrid_x265_ste import HybridX265STE, has_ffmpeg_encoder
+from video_codecs.hybrid_x265_ste import HybridX265STE, has_ffmpeg_encoder, map_cross_codec_crf
 
 
 def _encode_simple_coco_rle(mask_bool: np.ndarray) -> str:
@@ -308,6 +312,108 @@ class MultiDomainV4Tests(unittest.TestCase):
         self.assertGreater(deg["fg_psnr_db"], deg["bg_psnr_db"] + 40.0)
         self.assertGreater(deg["fg_msssim"], deg["bg_msssim"] + 0.15)
         self.assertGreater(deg["psnr_fg_minus_bg_db"], 40.0)
+
+    def test_cross_codec_crf_map_and_vvenc_roundtrip(self) -> None:
+        self.assertEqual([map_cross_codec_crf(2, q) for q in (27, 32, 37, 42)], [40, 48, 55, 61])
+        self.assertEqual([map_cross_codec_crf(3, q) for q in (27, 32, 37, 42)], [38, 46, 54, 62])
+        self.assertEqual(map_cross_codec_crf(4, 32), 32)
+        self.assertEqual(map_cross_codec_crf(2, 50), 50)
+
+        if has_ffmpeg_encoder("libvvenc"):
+            codec = HybridX265STE(use_real_x265_in_forward=False, gop_len=4)
+            clip = torch.rand(1, 4, 3, 64, 64)
+            res = codec.evaluate_real_x265(clip, 32, ctu_qp_offsets=None, family_id=4, gop_len=4, bframes=0)
+            self.assertEqual(res["encoder"], "libvvenc")
+            self.assertEqual(res["pix_fmt"], "yuv420p10le")
+            self.assertGreater(res["total_bpp"], 0.0)
+            self.assertEqual(tuple(res["video_recon"].shape), (1, 4, 3, 64, 64))
+
+    def test_iwa_keyframe_stride_propagation(self) -> None:
+        mdl = build_tscope_model("v4_resnet18", base_ch=16, max_delta_qp=4.0, pretrained_backbone=False).eval()
+        x = torch.rand(1, 32, 3, 32, 32)
+        fam = torch.zeros(1, dtype=torch.long)
+        sev = torch.tensor([0.4])
+        with torch.no_grad():
+            _ = mdl(x, fam, sev, reuse_iframe_qp=True, disable_temporal=False, keyframe_stride=16)
+            self.assertEqual(mdl.last_forward_stats["full_unet_steps"], 2)
+            self.assertEqual(mdl.last_forward_stats["bypass_inter_steps"], 30)
+            _ = mdl(x, fam, sev, reuse_iframe_qp=True, disable_temporal=False, keyframe_stride=32)
+            self.assertEqual(mdl.last_forward_stats["full_unet_steps"], 1)
+            self.assertEqual(mdl.last_forward_stats["bypass_inter_steps"], 31)
+
+    def test_multiclass_bootstrap_ci_and_wallclock_smoke(self) -> None:
+        from scripts.merge_shards import _compute_bdbr_samples, _summarize_bootstrap_samples
+
+        crfs = [27, 32, 37, 42]
+        per_m_q = {}
+        # 4 synthetic clips with class 1 and class 3 boxes; test method has lower rate at equal/higher score
+        for m_name, rate_mult, score_bias in (("anchor", 1.0, 0.0), ("cand", 0.78, 0.03)):
+            for qi, q in enumerate(crfs):
+                recs = []
+                for ci in range(4):
+                    pk = [int(400 - qi * 70 + ci * 10)]
+                    gt_b = [[[5.0, 5.0, 25.0, 25.0], [30.0, 30.0, 50.0, 50.0]]]
+                    gt_c = [[1, 3]]
+                    ig_b = [[]]
+                    # Drop second box at higher CRF for anchor so AP varies cleanly across CRFs
+                    if qi <= 1 or (ci % 2 == 0 and m_name == "cand"):
+                        pb = [[[5.0, 5.0, 25.0, 25.0], [30.0, 30.0, 50.0, 50.0]]]
+                        ps = [[0.90 + score_bias, 0.85 - qi * 0.1 + score_bias]]
+                        pc = [[1, 3]]
+                    else:
+                        pb = [[[5.0, 5.0, 25.0, 25.0]]]
+                        ps = [[0.88 - qi * 0.05 + score_bias]]
+                        pc = [[1]]
+                    recs.append({
+                        "frame_ids": [f"{ci:04d}"],
+                        "height": 64,
+                        "width": 64,
+                        "packet_sizes": [max(10, int(pk[0] * rate_mult))],
+                        "frame_types": ["I"],
+                        "raw_detections": {
+                            "gt_boxes": gt_b,
+                            "gt_classes": gt_c,
+                            "ignore_boxes": ig_b,
+                            "pred_boxes": pb,
+                            "pred_scores": ps,
+                            "pred_classes": pc,
+                        },
+                    })
+                per_m_q[(m_name, q)] = {"clip_records": recs}
+
+        cis = _compute_multiclass_bootstrap_cis(
+            per_m_q, ["anchor", "cand"], crfs, [1, 3], n_clips=4, n_boot=200, seed=2026
+        )
+        self.assertIn("cand", cis)
+        if "bdbr_frcnn_ap50_ci95" in cis["cand"]:
+            lo, hi = cis["cand"]["bdbr_frcnn_ap50_ci95"]
+            self.assertTrue(np.isfinite(lo) and np.isfinite(hi) and lo <= hi)
+
+        # Verify DAVIS-style vectorized per-clip bootstrap formula
+        rng = np.random.default_rng(2026)
+        w = rng.multinomial(4, np.full(4, 0.25), size=200).astype(np.float64)
+        ab = np.stack([(w @ np.full(4, float(r))) / (w @ np.full(4, 100.0)) for r in (0.20, 0.10, 0.05, 0.02)], axis=1)
+        mb = ab * 0.75
+        aa = np.stack([(w @ np.array([a, a - 0.5, a + 0.5, a])) / (w @ np.ones(4)) for a in (70.0, 62.0, 50.0, 35.0)], axis=1)
+        s_dav = _summarize_bootstrap_samples(_compute_bdbr_samples(ab, aa, mb, aa))
+        self.assertIsNotNone(s_dav)
+        self.assertLess(s_dav["ci95"][1], 0.0)
+
+        # Fast CPU smoke test for wall-clock profiler
+        mdl = build_tscope_model("v4_resnet18", base_ch=16, max_delta_qp=4.0, pretrained_backbone=False).eval()
+        reg = {
+            "anchor": {"type": "anchor"},
+            "v4_resnet18_full": {"type": "tscope", "model": mdl, "meta": {}, "reuse_iframe_qp": False, "disable_temporal": False, "use_ctu_qp": True, "keyframe_stride": None},
+            "v4_resnet18_iwa": {"type": "tscope", "model": mdl, "meta": {}, "reuse_iframe_qp": True, "disable_temporal": False, "use_ctu_qp": True, "keyframe_stride": 32},
+        }
+        codec = HybridX265STE(preset="medium", gop_len=4, use_real_x265_in_forward=False)
+        wc = benchmark_v4_wallclock_and_complexity(
+            models_reg=reg, codec=codec, device=torch.device("cpu"),
+            resolutions=("384p",), gop_len=4, enc_runs=1, neural_warmup=0, neural_iters=1, qp=32,
+        )
+        self.assertIn("384p", wc["resolutions"])
+        self.assertIn("anchor_libx265_unedited", wc["resolutions"]["384p"]["codec_wall_clock"])
+        self.assertIn("tscope_v4_full_libx265_dynamic_addroi", wc["resolutions"]["384p"]["codec_wall_clock"])
 
 
 if __name__ == "__main__":
