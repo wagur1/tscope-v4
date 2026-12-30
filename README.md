@@ -11,7 +11,7 @@
 
 - **Released v4 Checkpoints (6 multi-domain EMA models):** [`release_ckpts_v4/`](./release_ckpts_v4/)
 - **Benchmark Reports & LaTeX Tables:** [`PAPER_SELLING_POINTS_REPORT.md`](./outputs_v4_multidomain/eval_reports/PAPER_SELLING_POINTS_REPORT.md) | [`tables_v4_paper_ready.tex`](./outputs_v4_multidomain/eval_reports/tables_v4_paper_ready.tex) | [`MULTIDOMAIN_BENCHMARK_REPORT.md`](./outputs_v4_multidomain/eval_reports/MULTIDOMAIN_BENCHMARK_REPORT.md)
-- **Baseline Comparisons (`How2Compress` ACM MM '25 & Instance Segmentation):** [`HOW2COMPRESS_VS_TSCOPE_REPORT.md`](./outputs_how2compress_vs_tscope/HOW2COMPRESS_VS_TSCOPE_REPORT.md) | [`INSTANCE_SEGMENTATION_REPORT.md`](./outputs_instance_segmentation/INSTANCE_SEGMENTATION_REPORT.md)
+- **Baseline Comparisons (`PreprocessingICM` TCSVT '24, `AccMPEG` MLSys '22, `How2Compress` ACM MM '25 & Instance Segmentation):** [`SOTA_BASELINES_COMPARISON_V4.md`](./docs/SOTA_BASELINES_COMPARISON_V4.md) | [`PREPROCESSING_ICM_V4_REPORT.md`](./outputs_preprocessing_icm_v4/PREPROCESSING_ICM_V4_REPORT.md) | [`ACCMPEG_V4_REPORT.md`](./outputs_accmpeg_v4/ACCMPEG_V4_REPORT.md) | [`HOW2COMPRESS_VS_TSCOPE_REPORT.md`](./outputs_how2compress_vs_tscope/HOW2COMPRESS_VS_TSCOPE_REPORT.md) | [`INSTANCE_SEGMENTATION_REPORT.md`](./outputs_instance_segmentation/INSTANCE_SEGMENTATION_REPORT.md)
 - **Independent `Official SCOPE` Verification (COCO JPEG → HEVC Video Bridge):** [`docs/scope_jpeg_verification/`](./docs/scope_jpeg_verification/) ([`PDF`](./docs/scope_jpeg_verification/BAO_CAO_KIEM_CHUNG_SCOPE_JPEG.pdf) | [`Script`](./scripts/verify_official_scope_jpeg.py))
 - **Editable Publication Figures (`.drawio` & Base MATLAB HG2 Scripts):** [`fig_v4_pipeline_overview.drawio`](./docs/figures/fig_v4_pipeline_overview.drawio) | [`docs/figures/matlab_scripts/`](./docs/figures/matlab_scripts/run_all_figures.m)
 - **T-SCOPE v3 Archive & Preprint:** [`release_ckpts/`](./release_ckpts/) | [`docs/V3_Q1_BENCHMARK_REPORT.md`](./docs/V3_Q1_BENCHMARK_REPORT.md) | [`paper/main.pdf`](./paper/main.pdf) ([`EN`](./paper/main.tex)) | [`paper/main_vi.pdf`](./paper/main_vi.pdf) ([`VI`](./paper/main_vi.tex))
@@ -228,6 +228,52 @@ Quantifying semantic bit redistribution across four domains (`16` clips/domain, 
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE IWA`** | 0.060 / 0.030 | 24.51 | 26.16 | -1.65 | 0.9111 | 0.8728 |
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE Full`** | **0.058 / 0.030** | 24.96 | 25.78 | **-0.83** | 0.9224 | 0.8595 |
 
+### 3.9. Table IX — Separated Baseline Comparison (Part 1): `PreprocessingICM` *(Lu et al., IEEE TCSVT Dec. 2024)* vs. `T-SCOPE v4`
+
+Full report & 7/7 exact anchor-parity artifacts (`max_abs_bpp_diff = 0.000000`): [`outputs_preprocessing_icm_v4/`](./outputs_preprocessing_icm_v4/) | [`docs/SOTA_BASELINES_COMPARISON_V4.md`](./docs/SOTA_BASELINES_COMPARISON_V4.md#part-1--preprocessingicm-lu-et-al-ieee-tcsvt-dec-2024-vs-t-scope-v4).
+
+**Table IX-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`):**
+
+| Method | MOT17 FR50 *(51c)* | MOT17 YO50 | MOT17 HOTA | MOT20 FR50 *(30c)* | MOT20 YO50 | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 | VisDrone HOTA | KITTI-val FR50 *(20c)* | KITTI-val YO50 | KITTI-val HOTA |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct HEVC/H.265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `PreprocessingICM` *(TCSVT '24, 9.46M, 24.6 FPS T4)* | -7.68% `[-18.7, +2.6]` | -27.65% | **-53.83%** | **-31.11%** | **-37.35%** | **-23.37%** | **-46.98%** | **-50.01%** | **-46.47%** | **-58.23%** | **-64.51%** | **-62.04%** |
+| `T-SCOPE IWA` *(Ours, 4.07 GMACs/f @ 384p)* | -22.34% `[-29.3, -18.6]` | -24.99% | -20.89% | -18.71% | -16.49% | -11.61% | -27.43% | -34.72% | -35.30% | -16.61% | -17.98% | -35.91% |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** `[-36.6, -27.8]` | **-34.94%** | -31.65% | -24.56% | -19.58% | -19.97% | -42.94% | -44.07% | -40.95% | -52.22% | -49.87% | -61.74% |
+
+*Diagnostic note (`per_qp` bitrate): Because `PreprocessingICM` lacks foreground/background separation, temporal EMA, and QG `ΔQP`, its unbounded framewise residual acts as a contrast sharpener that **increases actual bitrate by `+10.5%`–`+30.3%`** on `MOT17`/`MOT20` (`CRF 32/37`), whereas **`T-SCOPE Full` cuts actual bitrate by `-17.9%`–`-63.2%`** across all four domains.*
+
+**Table IX-B — Zero-Shot Real-GT Instance Segmentation (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 7/7):**
+
+| Method | KITTI-MOTS MR50 *(95% CI)* | KITTI-MOTS YO50 | DAVIS MR J&F | DAVIS YO J&F | MOTS20-11 MR50 *(95% CI)* | MOTS20-11 MR50:95 | MOTS20-11 YO50 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct HEVC/H.265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `PreprocessingICM` *(TCSVT '24)* | -56.23% `[-59.9, -51.8]` | -57.30% | -11.86% | -7.47% | -6.34% `[-18.3, +0.5]` | -14.85% | -21.69% |
+| `T-SCOPE IWA` *(Ours, >198 FPS)* | -39.29% `[-43.8, -33.5]` | -33.33% | -13.07% | -11.63% | +3.96% `[-10.8, +15.6]` | -9.38% | -2.38% |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-62.22%** `[-65.7, -58.3]` | **-60.66%** | **-30.06%** | **-28.27%** | **-19.10%** `[-26.7, -12.8]` | **-21.14%** | **-28.38%** |
+
+### 3.10. Table X — Separated Baseline Comparison (Part 2): `AccMPEG` *(Du et al., MLSys 2022)* vs. `T-SCOPE v4`
+
+Full report & 4/4 exact `libx265` anchor-parity artifacts (`max_bpp_diff = 0.0`, plus native `libx264` evaluation): [`outputs_accmpeg_v4/`](./outputs_accmpeg_v4/) | [`docs/SOTA_BASELINES_COMPARISON_V4.md`](./docs/SOTA_BASELINES_COMPARISON_V4.md#part-2--accmpeg-du-et-al-mlsys-2022-vs-t-scope-v4).
+
+**Table X-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 12/12):**
+
+| Method | MOT17 FR50 *(51c)* | MOT17 YO50 | MOT17 HOTA | MOT20 FR50 *(30c)* | MOT20 YO50 | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 | VisDrone HOTA | KITTI-val FR50 *(20c)* | KITTI-val YO50 | KITTI-val HOTA |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct HEVC/H.265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `AccMPEG (NonNeg)` *(MLSys '22, 3.93M, 171.5 FPS T4)* | -14.61% `[-21.4, -9.0]` | -14.38% | -2.11% | -2.35% `[-7.2, +2.3]` | +9.66% | +8.45% | -18.95% `[-24.5, -13.6]` | -11.13% | +3.28% | -12.14% `[-38.8, +18.2]` | -6.72% | -21.55% |
+| `AccMPEG (Bidir10)` *(MLSys '22)* | -12.08% `[-20.5, -5.7]` | -3.09% | +1.08% | +6.41% `[-0.2, +13.7]` | +32.23% | +28.37% | -16.92% `[-27.9, -7.1]` | -5.08% | +26.53% | -26.75% `[-44.3, -4.5]` | -13.39% | -4.09% |
+| `AccMPEG (Upstream COCO)` | -11.89% `[-19.1, -5.7]` | -10.87% | -14.74% | +4.40% `[+0.2, +12.6]` | +13.11% | +6.53% | +16.93% `[+5.8, +28.4]` | +12.35% | -13.46% | -11.74% `[-37.1, +32.9]` | +2.67% | -17.22% |
+| `T-SCOPE IWA` *(Ours, >198 FPS)* | -22.34% `[-29.3, -18.6]` | -24.99% | -20.89% | -18.71% `[-23.4, -13.8]` | -16.49% | -11.61% | -27.43% | -34.72% | -35.30% | -16.61% | -17.98% | -35.91% |
+| **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** `[-36.6, -27.8]` | **-34.94%** | **-31.65%** | **-24.56%** `[-28.9, -17.2]` | **-19.58%** | **-19.97%** | **-42.94%** | **-44.07%** | **-40.95%** | **-52.22%** | **-49.87%** | **-61.74%** |
+
+**Table X-B — `AccMPEG` Native `H.264/AVC (libx264 LDP, GOP=32)` Evaluation:**
+
+| Dataset | Method | FG Area % | Tot BDBR FR50 *(95% CI)* | Tot BDBR YO50 *(95% CI)* | Tot BDBR HOTA |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `MOT17 (51c)` | `AccMPEG (NonNeg)` / `(Bidir10)` / `(Upstream COCO)` | 22.1% / 22.1% / 17.0% | `-27.12%` / `-33.84%` / `-22.10%` | `-26.02%` / `-31.51%` / `-20.81%` | `-14.17%` / `-18.20%` / `-18.39%` |
+| `KITTI-val (20c)` | `AccMPEG (NonNeg)` / `(Bidir10)` / `(Upstream COCO)` | 16.4% / 16.4% / 5.2% | `-33.47%` / `-33.25%` / `-24.85%` | `-31.16%` / `-33.01%` / `-27.60%` | `-36.50%` / `-42.30%` / `-40.58%` |
+
 ---
 
 ## 4. Positioning in VCM Literature & Qualitative Demonstrations
@@ -293,6 +339,8 @@ Quantifying semantic bit redistribution across four domains (`16` clips/domain, 
 │   ├── eval_reports/                   # Verified Phase 4 JSON reports, Markdown summaries & LaTeX tables
 │   ├── qualitative_demos/              # qualitative_v4_summary.json
 │   └── gate_eval/ & ckpts_v4_*/        # 51c MOT17 / 90c KITTI-MOTS gate logs & epoch metrics
+├── outputs_preprocessing_icm_v4/       # PreprocessingICM (IEEE TCSVT '24) 7-domain results & checkpoint
+├── outputs_accmpeg_v4/                 # AccMPEG (MLSys '22) multi-domain x265/x264 results & checkpoint
 ├── outputs_how2compress_vs_tscope/     # How2Compress (Original vs Adapted vs T-SCOPE) reports & JSONs
 ├── outputs_instance_segmentation/      # Instance segmentation comparison reports (v3 soups)
 ├── outputs_kaggle_pool/                # Original T-SCOPE v3 sharded benchmark outputs
