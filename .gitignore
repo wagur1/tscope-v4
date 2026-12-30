@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv_cuda/
 venv/
 
 # Credentials & local secrets (NEVER commit)
@@ -29,6 +30,7 @@ outputs_*/kaggle_*_pull/
 
 # Datasets & raw media artifacts
 data/
+data_sfu_m59143/
 *.pt
 !release_ckpts/*.pt
 !release_ckpts_v4/*.pt

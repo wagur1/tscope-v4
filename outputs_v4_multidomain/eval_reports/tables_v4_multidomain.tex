@@ -18,6 +18,19 @@ official\_miccunifi\_scope & -6.73\% & -1.84\% \\
 \hline
 \end{tabular}
 
+% Table: mot17_iwa_stride_gop64 (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+v4\_resnet18\_full & -33.64\% & -31.73\% & -38.16\% & -36.39\% \\
+v4\_resnet18\_iwa\_k16 & -28.17\% & -25.11\% & -25.55\% & -25.80\% \\
+v4\_resnet18\_iwa\_k32 & -23.55\% & -21.19\% & -20.81\% & -21.09\% \\
+v4\_resnet18\_iwa\_k64 & -14.19\% & -12.99\% & -11.45\% & -13.56\% \\
+\hline
+\end{tabular}
+
 % Table: kitti_mots (x264_ldp)
 \begin{tabular}{lrrrrrrrr}
 \hline
@@ -80,6 +93,17 @@ v4\_resnet18\_iwa & -53.12\% & -13.22\% & -10.15\% & -3.05\% & -34.91\% & -3.03\
 \hline
 \end{tabular}
 
+% Table: mot17 (svtav1)
+\begin{tabular}{lrrrrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_hota & bdbr\_idf1 & bdbr\_mota & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+v4\_resnet18\_full & -26.15\% & -27.37\% & -34.21\% & +13.04\% & -26.69\% & -33.48\% & -30.23\% \\
+v4\_resnet18\_iwa & -12.81\% & -14.33\% & -19.90\% & -22.53\% & -6.66\% & -21.81\% & -17.37\% \\
+\hline
+\end{tabular}
+
 % Table: mot17 (vp9)
 \begin{tabular}{lrrrrrrr}
 \hline
@@ -90,6 +114,28 @@ v3\_mot17\_full & -13.27\% & -5.93\% & -3.38\% & -20.79\% & -22.71\% & -34.92\% 
 v3\_unet\_md\_full & -9.60\% & -19.86\% & -22.89\% & -1.82\% & -32.17\% & -39.89\% & -27.26\% \\
 v4\_resnet18\_full & -46.58\% & -31.52\% & -7.09\% & -22.31\% & -73.92\% & -48.28\% & -38.16\% \\
 v4\_resnet18\_iwa & -19.09\% & -9.62\% & +6.72\% & -21.88\% & -- & -16.22\% & -18.78\% \\
+\hline
+\end{tabular}
+
+% Table: mot17 (vp9)
+\begin{tabular}{lrrrrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_hota & bdbr\_idf1 & bdbr\_mota & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+v4\_resnet18\_full & -28.23\% & -26.74\% & -30.29\% & -19.94\% & -29.99\% & -28.70\% & -28.14\% \\
+v4\_resnet18\_iwa & -12.98\% & -11.90\% & -11.18\% & -15.38\% & -16.94\% & -10.59\% & -11.09\% \\
+\hline
+\end{tabular}
+
+% Table: mot17 (vvenc)
+\begin{tabular}{lrrrrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_hota & bdbr\_idf1 & bdbr\_mota & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+v4\_resnet18\_full & -24.93\% & -23.78\% & -31.74\% & -68.24\% & -11.57\% & -18.53\% & -17.90\% \\
+v4\_resnet18\_iwa & -15.03\% & -10.72\% & -48.98\% & -28.61\% & -0.09\% & -1.55\% & -3.30\% \\
 \hline
 \end{tabular}
 
@@ -108,6 +154,17 @@ v4\_resnet18\_iwa & -22.19\% & -22.34\% & -21.71\% & -20.89\% & -31.51\% & -30.0
 v4\_resnet18\_wo\_ctu & -31.19\% & -27.79\% & -27.78\% & -39.55\% & -45.39\% & -30.28\% & -24.65\% & -27.92\% & -33.71\% & -28.96\% \\
 v4\_resnet18\_spatial\_only & -27.66\% & -22.93\% & -24.03\% & -38.61\% & -33.33\% & -33.68\% & -22.37\% & -24.32\% & -28.80\% & -26.32\% \\
 official\_miccunifi\_scope & -1.25\% & +0.34\% & -2.30\% & +1.59\% & +7.67\% & +1.45\% & +0.06\% & +2.97\% & +3.22\% & +0.29\% \\
+\hline
+\end{tabular}
+
+% Table: mot17 (x265_ldp)
+\begin{tabular}{lrrrrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_hota & bdbr\_idf1 & bdbr\_mota & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & +22.43\% & +8.99\% & -1.55\% & +0.60\% & +8.36\% & +4.29\% & +0.94\% \\
+detector\_roi\_addroi & -12.37\% & -13.99\% & -7.98\% & +1.89\% & -13.87\% & -16.38\% & -16.01\% \\
 \hline
 \end{tabular}
 
@@ -181,6 +238,76 @@ Res & Method & ms/f & FPS & GMACs/f \\
 1080p & v3\_unet\_md\_full & 81.846 & 12.22 & 1171.1585 \\
 1080p & v4\_resnet18\_full & 66.232 & 15.1 & 1050.2662 \\
 1080p & v4\_resnet18\_iwa & 5.049 & 198.04 & 34.6277 \\
+\hline
+\end{tabular}
+
+% Table: sfu_hw_classA (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & -31.82\% & +40.59\% & -20.14\% & -81.90\% \\
+detector\_roi\_addroi & -11.32\% & +55.94\% & -14.74\% & -61.86\% \\
+v4\_resnet18\_full & -28.68\% & -11.60\% & -41.64\% & -27.07\% \\
+v4\_resnet18\_iwa & -32.97\% & +136.18\% & -27.39\% & -31.68\% \\
+official\_miccunifi\_scope & -14.08\% & +88.85\% & -19.21\% & -28.61\% \\
+\hline
+\end{tabular}
+
+% Table: sfu_hw_classB (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & -8.47\% & -13.26\% & -18.71\% & -22.60\% \\
+detector\_roi\_addroi & -10.22\% & -11.85\% & -1.35\% & +3.07\% \\
+v4\_resnet18\_full & -17.79\% & -19.02\% & -38.24\% & -36.61\% \\
+v4\_resnet18\_iwa & -18.88\% & -16.53\% & -35.18\% & -32.04\% \\
+official\_miccunifi\_scope & -4.60\% & -12.83\% & -6.34\% & -11.82\% \\
+\hline
+\end{tabular}
+
+% Table: sfu_hw_classC (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & -11.53\% & -3.00\% & -17.35\% & -5.41\% \\
+detector\_roi\_addroi & -11.48\% & -5.97\% & -4.22\% & +0.72\% \\
+v4\_resnet18\_full & -12.28\% & -1.06\% & -0.54\% & +13.66\% \\
+v4\_resnet18\_iwa & -12.01\% & +11.48\% & -1.55\% & +17.55\% \\
+official\_miccunifi\_scope & -12.11\% & -10.30\% & -9.72\% & -17.36\% \\
+\hline
+\end{tabular}
+
+% Table: sfu_hw_classD (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & -14.14\% & -10.69\% & +20.27\% & +18.65\% \\
+detector\_roi\_addroi & -2.90\% & -5.41\% & +0.76\% & -1.72\% \\
+v4\_resnet18\_full & +3.85\% & -4.14\% & +5.41\% & -3.52\% \\
+v4\_resnet18\_iwa & +22.63\% & +20.21\% & +14.94\% & +9.08\% \\
+official\_miccunifi\_scope & -1.75\% & +0.13\% & -5.60\% & -7.17\% \\
+\hline
+\end{tabular}
+
+% Table: sfu_hw (x265_ldp)
+\begin{tabular}{lrrrr}
+\hline
+Method & bdbr\_frcnn\_ap50 & bdbr\_frcnn\_ap50\_95 & bdbr\_yolov8s\_ap50 & bdbr\_yolov8s\_ap50\_95 \\
+\hline
+anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+mpeg\_vcm\_spatial\_resampling & -13.10\% & -10.69\% & +1.91\% & +9.74\% \\
+detector\_roi\_addroi & -8.26\% & -5.59\% & -4.90\% & -7.67\% \\
+v4\_resnet18\_full & -10.99\% & -10.87\% & -24.39\% & -24.85\% \\
+v4\_resnet18\_iwa & -3.93\% & +5.89\% & -19.75\% & -15.76\% \\
+official\_miccunifi\_scope & -5.26\% & -3.62\% & -12.96\% & -17.69\% \\
 \hline
 \end{tabular}
 

@@ -1,5 +1,8 @@
+import json
 import re
 _NON_DIGIT_RE = re.compile(r"\D")
+_TRAILING_INT_RE = re.compile(r"(\d+)$")
+_RES_RE = re.compile(r"(\d+)x(\d+)", re.IGNORECASE)
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
@@ -34,6 +37,28 @@ SFU_HW_SEQUENCES: Dict[str, Tuple[int, int, int, str]] = {
     "KristenAndSara": (1280, 720, 60, "E"),
 }
 
+# Expected full frame counts for the 18 standard HEVC CTC / SFU-HW-Objects-v1 sequences
+SFU_HW_EXPECTED_FRAMES: Dict[str, int] = {
+    "Traffic": 150,
+    "PeopleOnStreet": 150,
+    "Kimono": 240,
+    "ParkScene": 240,
+    "Cactus": 500,
+    "BasketballDrive": 500,
+    "BQTerrace": 600,
+    "BasketballDrill": 500,
+    "BQMall": 600,
+    "PartyScene": 500,
+    "RaceHorsesC": 300,
+    "BasketballPass": 500,
+    "BQSquare": 600,
+    "BlowingBubbles": 500,
+    "RaceHorses": 300,
+    "FourPeople": 600,
+    "Johnny": 600,
+    "KristenAndSara": 600,
+}
+
 # Standard 80-class YOLO 0-based index -> Torchvision 91-class COCO 1-based category ID
 YOLO80_TO_COCO91: List[int] = [
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21,
@@ -42,6 +67,264 @@ YOLO80_TO_COCO91: List[int] = [
     62, 63, 64, 65, 67, 70, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 84,
     85, 86, 87, 88, 89, 90,
 ]
+
+# Standard 80 COCO class names in YOLO 0..79 order
+COCO80_NAMES: Tuple[str, ...] = (
+    "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck",
+    "boat", "traffic light", "fire hydrant", "stop sign", "parking meter", "bench",
+    "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra",
+    "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
+    "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove",
+    "skateboard", "surfboard", "tennis racket", "bottle", "wine glass", "cup",
+    "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange",
+    "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
+    "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse",
+    "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink",
+    "refrigerator", "book", "clock", "vase", "scissors", "teddy bear", "hair drier",
+    "toothbrush",
+)
+
+
+def _norm_coco_name(name: str) -> str:
+    return re.sub(r"[\s_-]+", " ", str(name).strip().lower())
+
+
+COCO_NAME_TO_COCO91: Dict[str, int] = {
+    **{_norm_coco_name(n): cid for n, cid in zip(COCO80_NAMES, YOLO80_TO_COCO91)},
+    "motorbike": 4,
+    "aeroplane": 5,
+    "sofa": 63,
+    "tvmonitor": 62,
+    "pottedplant": 64,
+    "diningtable": 67,
+    "cellphone": 77,
+    "hair dryer": 89,
+    "hairdryer": 89,
+    "trafficlight": 10,
+    "firehydrant": 13,
+    "stopsign": 14,
+    "parkingmeter": 15,
+    "sportsball": 37,
+    "baseballbat": 39,
+    "baseballglove": 40,
+    "tennisracket": 43,
+    "wineglass": 46,
+    "hotdog": 58,
+    "teddybear": 88,
+}
+
+_COCO91_ID_SET = set(YOLO80_TO_COCO91)
+_SFU_PREFIX_TO_CANONICAL: Dict[str, str] = {
+    "traffic": "Traffic",
+    "peopleonstreet": "PeopleOnStreet",
+    "kimono1": "Kimono",
+    "kimono": "Kimono",
+    "parkscene": "ParkScene",
+    "cactus": "Cactus",
+    "basketballdrive": "BasketballDrive",
+    "bqterrace": "BQTerrace",
+    "basketballdrill": "BasketballDrill",
+    "bqmall": "BQMall",
+    "partyscene": "PartyScene",
+    "racehorsesc": "RaceHorsesC",
+    "basketballpass": "BasketballPass",
+    "bqsquare": "BQSquare",
+    "blowingbubbles": "BlowingBubbles",
+    "racehorsesd": "RaceHorses",
+    "racehorses": "RaceHorses",
+    "fourpeople": "FourPeople",
+    "johnny": "Johnny",
+    "kristenandsara": "KristenAndSara",
+}
+_SFU_SKIP_TXT_STEMS = frozenset({"readme", "classes", "names", "notes", "license", "info"})
+
+
+def _sfu_class_hint_from_path(path_str: str) -> Optional[str]:
+    low = path_str.replace("\\", "/").lower()
+    if re.search(r"(?:^|/)(?:class[ _]?c|c)(?:/|$)", low):
+        return "C"
+    if re.search(r"(?:^|/)(?:class[ _]?d|d)(?:/|$)", low):
+        return "D"
+    if re.search(r"(?:^|/)(?:class[ _]?a|a)(?:/|$)", low):
+        return "A"
+    if re.search(r"(?:^|/)(?:class[ _]?b|b)(?:/|$)", low):
+        return "B"
+    if re.search(r"(?:^|/)(?:class[ _]?e|e)(?:/|$)", low):
+        return "E"
+    return None
+
+
+def infer_sfu_sequence_info(
+    name_or_path: Union[str, Path],
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> Tuple[str, str, int, int, int]:
+    """
+    Infers `(canonical_name, hevc_class, width, height, fps)` for any SFU-HW-Objects-v1 /
+    HEVC CTC sequence filename or path, disambiguating `RaceHorses` (Class C 832x480 vs
+    Class D 416x240) and normalizing aliases (`Kimono1`, `BasketBallDrill`, `*_crop`).
+    """
+    p = Path(name_or_path)
+    stem = p.stem if p.suffix else p.name
+    path_str = str(name_or_path)
+
+    res_match = _RES_RE.search(stem)
+    parsed_w = int(width) if width is not None else (int(res_match.group(1)) if res_match else None)
+    parsed_h = int(height) if height is not None else (int(res_match.group(2)) if res_match else None)
+
+    prefix_raw = stem.split("_")[0]
+    prefix_key = re.sub(r"[^a-z0-9]", "", prefix_raw.lower())
+
+    canonical: Optional[str] = None
+    if prefix_key.startswith("racehorses"):
+        hint = _sfu_class_hint_from_path(path_str)
+        if parsed_w == 832 or parsed_h == 480 or prefix_key == "racehorsesc" or hint == "C":
+            canonical = "RaceHorsesC"
+        elif parsed_w == 416 or parsed_h == 240 or prefix_key == "racehorsesd" or hint == "D":
+            canonical = "RaceHorses"
+        else:
+            canonical = "RaceHorses"
+    elif prefix_key in _SFU_PREFIX_TO_CANONICAL:
+        canonical = _SFU_PREFIX_TO_CANONICAL[prefix_key]
+    else:
+        for key, cname in sorted(_SFU_PREFIX_TO_CANONICAL.items(), key=lambda kv: -len(kv[0])):
+            if prefix_key.startswith(key):
+                if key == "racehorses":
+                    hint = _sfu_class_hint_from_path(path_str)
+                    if parsed_w == 832 or parsed_h == 480 or hint == "C":
+                        canonical = "RaceHorsesC"
+                    else:
+                        canonical = "RaceHorses"
+                else:
+                    canonical = cname
+                break
+
+    if canonical is not None and canonical in SFU_HW_SEQUENCES:
+        def_w, def_h, def_fps, hevc_cls = SFU_HW_SEQUENCES[canonical]
+        out_w = parsed_w if parsed_w is not None else def_w
+        out_h = parsed_h if parsed_h is not None else def_h
+        fps_m = re.search(r"_\d+x\d+_(\d+)", stem, re.IGNORECASE)
+        out_fps = int(fps_m.group(1)) if fps_m else def_fps
+        return canonical, hevc_cls, out_w, out_h, out_fps
+
+    out_w = parsed_w if parsed_w is not None else 416
+    out_h = parsed_h if parsed_h is not None else 240
+    fps_m = re.search(r"_\d+x\d+_(\d+)", stem, re.IGNORECASE)
+    out_fps = int(fps_m.group(1)) if fps_m else 30
+    hint = _sfu_class_hint_from_path(path_str)
+    hevc_cls = hint if hint in ("A", "B", "C", "D", "E") else "UNKNOWN"
+    return prefix_raw, hevc_cls, out_w, out_h, out_fps
+
+
+def _sfu_sequence_aliases(canonical_name: str, orig_stem: str) -> List[str]:
+    base_aliases: Dict[str, List[str]] = {
+        "Kimono": ["Kimono", "Kimono1"],
+        "RaceHorsesC": ["RaceHorsesC", "RaceHorses_832x480_30", "RaceHorses"],
+        "RaceHorses": ["RaceHorsesD", "RaceHorses_416x240_30", "RaceHorses"],
+    }
+    raw_list = [orig_stem, *base_aliases.get(canonical_name, [canonical_name])]
+    orig_prefix = orig_stem.split("_")[0]
+    if orig_prefix:
+        raw_list.append(orig_prefix)
+    seen = set()
+    out: List[str] = []
+    for item in raw_list:
+        k = item.lower()
+        if item and k not in seen:
+            seen.add(k)
+            out.append(item)
+    return out
+
+
+def _index_sfu_txt_dir(txt_dir: Path, expected_hw: Optional[Tuple[int, int]] = None) -> Optional[Dict[int, Path]]:
+    if not txt_dir.is_dir():
+        return None
+    raw_map: Dict[int, Path] = {}
+    for p in sorted(txt_dir.iterdir()):
+        if not p.is_file() or p.suffix.lower() != ".txt":
+            continue
+        stem_low = p.stem.lower()
+        if stem_low in _SFU_SKIP_TXT_STEMS:
+            continue
+        if expected_hw is not None:
+            rm = _RES_RE.search(p.stem)
+            if rm is not None and (int(rm.group(1)), int(rm.group(2))) != (expected_hw[1], expected_hw[0]):
+                return None
+        m = _TRAILING_INT_RE.search(p.stem)
+        if m is None:
+            continue
+        f_idx = int(m.group(1))
+        if f_idx not in raw_map:
+            raw_map[f_idx] = p
+    if not raw_map:
+        return None
+    offset = 1 if (min(raw_map.keys()) == 1 and 0 not in raw_map) else 0
+    return {k - offset: v for k, v in sorted(raw_map.items())}
+
+
+def parse_sfu_coco_json_annotations(
+    json_path: Path,
+) -> Dict[int, List[Tuple[float, float, float, float, int, int]]]:
+    """
+    Parses a COCO-format JSON annotation file for an SFU-HW-Objects-v1 sequence into
+    `{0_based_frame_idx: [(x1, y1, x2, y2, ann_id, coco91_cls), ...]}`.
+    """
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    cat_map: Dict[int, int] = {}
+    for cat in data.get("categories", []):
+        raw_cid = int(cat.get("id", -1))
+        name_norm = _norm_coco_name(cat.get("name", ""))
+        if name_norm in COCO_NAME_TO_COCO91:
+            cat_map[raw_cid] = COCO_NAME_TO_COCO91[name_norm]
+        elif raw_cid in _COCO91_ID_SET:
+            cat_map[raw_cid] = raw_cid
+        elif 0 <= raw_cid < len(YOLO80_TO_COCO91):
+            cat_map[raw_cid] = YOLO80_TO_COCO91[raw_cid]
+
+    img_raw_frame: Dict[int, int] = {}
+    for img in data.get("images", []):
+        img_id = int(img["id"])
+        raw_idx: Optional[int] = None
+        if "frame_id" in img and img["frame_id"] is not None:
+            raw_idx = int(img["frame_id"])
+        else:
+            fname = str(img.get("file_name", ""))
+            m = _TRAILING_INT_RE.search(Path(fname).stem)
+            if m is not None:
+                raw_idx = int(m.group(1))
+        if raw_idx is None:
+            raw_idx = img_id
+        img_raw_frame[img_id] = raw_idx
+
+    offset = 1 if (img_raw_frame and min(img_raw_frame.values()) == 1 and 0 not in img_raw_frame.values()) else 0
+    out: Dict[int, List[Tuple[float, float, float, float, int, int]]] = {
+        idx - offset: [] for idx in img_raw_frame.values()
+    }
+    for row_i, ann in enumerate(data.get("annotations", [])):
+        if ann.get("iscrowd", 0) == 1:
+            continue
+        img_id = int(ann.get("image_id", -1))
+        if img_id not in img_raw_frame:
+            continue
+        bbox = ann.get("bbox", [])
+        if len(bbox) < 4:
+            continue
+        x, y, bw, bh = float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])
+        if bw <= 0.0 or bh <= 0.0:
+            continue
+        raw_cid = int(ann.get("category_id", -1))
+        if raw_cid in cat_map:
+            coco_cls = cat_map[raw_cid]
+        elif raw_cid in _COCO91_ID_SET:
+            coco_cls = raw_cid
+        elif 0 <= raw_cid < len(YOLO80_TO_COCO91):
+            coco_cls = YOLO80_TO_COCO91[raw_cid]
+        else:
+            continue
+        ann_id = int(ann.get("id", row_i + 1))
+        f_idx = img_raw_frame[img_id] - offset
+        out.setdefault(f_idx, []).append((x, y, x + bw, y + bh, ann_id, coco_cls))
+    return out
 
 # KITTI Multi-Object Tracking string labels -> Torchvision COCO 1-based category IDs
 KITTI_TYPE_TO_COCO91: Dict[str, int] = {
@@ -193,15 +476,19 @@ def parse_yolo_label_with_classes(
     txt_path: Path, width: int, height: int
 ) -> List[Tuple[float, float, float, float, int, int]]:
     """
-    Parses SFU-HW-Objects-v1 YOLO format label file (`class_id cx cy w h` normalized in [0,1]),
-    mapping 0-indexed YOLO COCO class IDs to 1-based Torchvision COCO category IDs.
+    Parses SFU-HW-Objects-v1 YOLO format label file (`class_id cx cy w h` space- or comma-separated),
+    auto-detecting normalized [0, 1] vs pixel-space `[cx, cy, w, h]` coordinates, and mapping
+    0-indexed YOLO COCO class IDs to 1-based Torchvision COCO category IDs.
     """
     records: List[Tuple[float, float, float, float, int, int]] = []
     if not txt_path.exists():
         return records
     with open(txt_path, "r", encoding="utf-8") as f:
         for row_idx, line in enumerate(f):
-            parts = line.strip().split()
+            stripped = line.strip()
+            if not stripped:
+                continue
+            parts = [p for p in re.split(r"[\s,]+", stripped) if p]
             if len(parts) < 5:
                 continue
             yolo_cls = int(float(parts[0]))
@@ -210,12 +497,11 @@ def parse_yolo_label_with_classes(
                 if 0 <= yolo_cls < len(YOLO80_TO_COCO91)
                 else max(1, yolo_cls + 1)
             )
-            cx, cy, bw, bh = (
-                float(parts[1]) * width,
-                float(parts[2]) * height,
-                float(parts[3]) * width,
-                float(parts[4]) * height,
-            )
+            v1, v2, v3, v4 = float(parts[1]), float(parts[2]), float(parts[3]), float(parts[4])
+            if max(abs(v1), abs(v2), abs(v3), abs(v4)) <= 1.5:
+                cx, cy, bw, bh = v1 * width, v2 * height, v3 * width, v4 * height
+            else:
+                cx, cy, bw, bh = v1, v2, v3, v4
             x1, y1 = max(0.0, cx - 0.5 * bw), max(0.0, cy - 0.5 * bh)
             x2, y2 = min(float(width), cx + 0.5 * bw), min(float(height), cy + 0.5 * bh)
             if x2 > x1 and y2 > y1:
@@ -610,6 +896,8 @@ class RealVCMVideoDataset(Dataset):
         dataset_filter: Optional[str] = None,
         kitti_mots_mask_root: Optional[str] = None,
         truncate_boxes: Optional[bool] = None,
+        sfu_classes: Optional[Sequence[str]] = None,
+        strict_sfu_labels: bool = False,
     ) -> None:
         super().__init__()
         self.data_root = Path(data_root) if data_root else None
@@ -630,8 +918,14 @@ class RealVCMVideoDataset(Dataset):
         self.sfu_label_root = Path(eff_lbl) if eff_lbl else None
         self.kitti_mots_mask_root = Path(kitti_mots_mask_root) if kitti_mots_mask_root else None
         self.dataset_filter = dataset_filter.lower().strip() if dataset_filter else None
+        self.sfu_classes = (
+            {str(c).strip().upper().replace("CLASS", "").strip(" _") for c in sfu_classes if str(c).strip()}
+            if sfu_classes
+            else None
+        )
+        self.strict_sfu_labels = bool(strict_sfu_labels)
         if truncate_boxes is None:
-            self.truncate_boxes = self.dataset_filter in ("visdrone", "davis", "ua_detrac", "detrac")
+            self.truncate_boxes = self.dataset_filter in ("visdrone", "davis", "ua_detrac", "detrac", "sfu", "sfu_hw")
         else:
             self.truncate_boxes = bool(truncate_boxes)
 
@@ -676,6 +970,139 @@ class RealVCMVideoDataset(Dataset):
                     return cand
         return None
 
+    def _resolve_sfu_sequence_labels(
+        self,
+        yuv_path: Path,
+        canonical_name: str,
+        hevc_class: str,
+        orig_stem: str,
+        expected_hw: Tuple[int, int],
+    ) -> Tuple[
+        Optional[Dict[int, Path]],
+        Optional[Dict[int, List[Tuple[float, float, float, float, int, int]]]],
+        Optional[str],
+    ]:
+        """
+        Resolves SFU-HW-Objects-v1 labels (per-sequence COCO JSON or per-frame YOLO `.txt` directory)
+        with class-qualified lookup first and strict `RaceHorses` Class C/D collision prevention.
+        """
+        aliases = _sfu_sequence_aliases(canonical_name, orig_stem)
+        aliases_low = [a.lower() for a in aliases]
+        is_racehorses = canonical_name in ("RaceHorsesC", "RaceHorses")
+        opposite_cls = "D" if canonical_name == "RaceHorsesC" else ("C" if canonical_name == "RaceHorses" else None)
+
+        search_roots: List[Path] = []
+        seen_roots = set()
+        for r in (self.sfu_label_root, yuv_path.parent, yuv_path.parent.parent, self.data_root):
+            if r is None or not r.exists():
+                continue
+            rp = r.resolve()
+            if rp not in seen_roots:
+                seen_roots.add(rp)
+                search_roots.append(r)
+
+        def _base_variants(root: Path) -> List[Path]:
+            cands = [root, root / "labels", root / "SFU-HW-Objects-v1"]
+            return [c for c in cands if c.is_dir()]
+
+        class_dir_names: List[str] = []
+        if hevc_class in ("A", "B", "C", "D", "E"):
+            class_dir_names.extend([f"Class{hevc_class}", f"Class_{hevc_class}", f"Class {hevc_class}", hevc_class])
+            if hevc_class in ("A", "B"):
+                class_dir_names.extend(["ClassAB", "Class_AB", "Class AB"])
+        class_dir_names_low = {n.lower() for n in class_dir_names}
+
+        def _is_opposite_class_path(path: Path) -> bool:
+            if not (is_racehorses and opposite_cls is not None):
+                return False
+            for part in path.parts:
+                pl = part.lower()
+                if pl in (f"class{opposite_cls.lower()}", f"class_{opposite_cls.lower()}", f"class {opposite_cls.lower()}", opposite_cls.lower()):
+                    return True
+            return False
+
+        def _match_in_dir(parent_dir: Path, allow_generic_racehorses: bool) -> Tuple[
+            Optional[Dict[int, Path]],
+            Optional[Dict[int, List[Tuple[float, float, float, float, int, int]]]],
+            Optional[str],
+        ]:
+            if not parent_dir.is_dir() or _is_opposite_class_path(parent_dir):
+                return None, None, None
+            children = list(parent_dir.iterdir())
+            child_files_low = {c.name.lower(): c for c in children if c.is_file()}
+            child_dirs_low = {c.name.lower(): c for c in children if c.is_dir()}
+
+            for al_low in aliases_low:
+                if is_racehorses and (not allow_generic_racehorses) and al_low == "racehorses":
+                    continue
+                for json_key in (f"{al_low}.json", f"{al_low}_val.json", f"instances_{al_low}.json"):
+                    jp = child_files_low.get(json_key)
+                    if jp is not None:
+                        parsed = parse_sfu_coco_json_annotations(jp)
+                        return None, parsed, str(jp)
+                dp = child_dirs_low.get(al_low)
+                if dp is not None:
+                    txt_idx = _index_sfu_txt_dir(dp, expected_hw=expected_hw if (is_racehorses and al_low == "racehorses") else None)
+                    if txt_idx:
+                        return txt_idx, None, str(dp)
+            return None, None, None
+
+        # Tier 1: Class-qualified folders inside each search root
+        for root in search_roots:
+            for base in _base_variants(root):
+                for child in sorted(p for p in base.iterdir() if p.is_dir()):
+                    if child.name.lower() in class_dir_names_low:
+                        ti, jr, src = _match_in_dir(child, allow_generic_racehorses=True)
+                        if ti is not None or jr is not None:
+                            return ti, jr, src
+
+        # Tier 2: Direct child match (only allow generic `RaceHorses` if res-tagged filenames match expected_hw)
+        for root in search_roots:
+            for base in _base_variants(root):
+                ti, jr, src = _match_in_dir(base, allow_generic_racehorses=(not is_racehorses))
+                if ti is not None or jr is not None:
+                    return ti, jr, src
+                if is_racehorses:
+                    ti, jr, src = _match_in_dir(base, allow_generic_racehorses=True)
+                    if ti is not None or jr is not None:
+                        if src is not None and Path(src).is_dir() and Path(src).name.lower() == "racehorses":
+                            # Only accept unqualified RaceHorses outside ClassC/D when filenames carry matching WxH
+                            has_res = any(_RES_RE.search(p.stem) for p in Path(src).glob("*.txt"))
+                            if not has_res:
+                                continue
+                        return ti, jr, src
+
+        # Tier 3: Recursive fallback strictly within self.sfu_label_root (never crossing RaceHorses opposite class)
+        if self.sfu_label_root is not None and self.sfu_label_root.is_dir():
+            for child in sorted(self.sfu_label_root.rglob("*")):
+                if _is_opposite_class_path(child):
+                    continue
+                clow = child.name.lower()
+                if child.is_file() and child.suffix.lower() == ".json":
+                    if clow in {f"{a}.json" for a in aliases_low} | {f"{a}_val.json" for a in aliases_low} | {f"instances_{a}.json" for a in aliases_low}:
+                        if is_racehorses and child.stem.lower().replace("instances_", "").replace("_val", "") == "racehorses":
+                            if _sfu_class_hint_from_path(str(child)) != hevc_class:
+                                continue
+                        return None, parse_sfu_coco_json_annotations(child), str(child)
+                elif child.is_dir() and clow in aliases_low:
+                    if is_racehorses and clow == "racehorses":
+                        if _sfu_class_hint_from_path(str(child)) != hevc_class:
+                            has_matching_res = any(
+                                (m := _RES_RE.search(p.stem)) is not None
+                                and (int(m.group(1)), int(m.group(2))) == (expected_hw[1], expected_hw[0])
+                                for p in child.glob("*.txt")
+                            )
+                            if not has_matching_res:
+                                continue
+                    txt_idx = _index_sfu_txt_dir(
+                        child,
+                        expected_hw=expected_hw if (is_racehorses and clow == "racehorses") else None,
+                    )
+                    if txt_idx:
+                        return txt_idx, None, str(child)
+
+        return None, None, None
+
     def _discover_clips(self) -> List[Dict[str, Any]]:
         clips: List[Dict[str, Any]] = []
         if not self.data_root or not self.data_root.exists():
@@ -683,7 +1110,7 @@ class RealVCMVideoDataset(Dataset):
 
         allow_mot = self.dataset_filter in (None, "mot", "mot17", "mot20")
         allow_kitti = self.dataset_filter in (None, "kitti")
-        allow_sfu = self.dataset_filter in (None, "sfu", "hevc", "yuv")
+        allow_sfu = self.dataset_filter in (None, "sfu", "sfu_hw", "hevc", "yuv")
         allow_visdrone = self.dataset_filter in (None, "visdrone")
         allow_davis = self.dataset_filter in (None, "davis")
         allow_detrac = self.dataset_filter in (None, "ua_detrac", "detrac")
@@ -899,24 +1326,39 @@ class RealVCMVideoDataset(Dataset):
                 else sorted(self.data_root.rglob("*.yuv"))
             )
             for yuv_path in yuv_files:
-                m = re.search(r"_(\d+)x(\d+)_", yuv_path.name)
-                if m:
-                    w, h = int(m.group(1)), int(m.group(2))
-                else:
-                    prefix = yuv_path.stem.split("_")[0]
-                    w, h = SFU_HW_SEQUENCES.get(prefix, (416, 240, 30, "D"))[:2]
+                canonical_name, hevc_class, w, h, fps = infer_sfu_sequence_info(yuv_path)
+                if self.sfu_classes is not None and hevc_class.upper() not in self.sfu_classes:
+                    continue
+                txt_index, json_records, label_src = self._resolve_sfu_sequence_labels(
+                    yuv_path=yuv_path,
+                    canonical_name=canonical_name,
+                    hevc_class=hevc_class,
+                    orig_stem=yuv_path.stem,
+                    expected_hw=(h, w),
+                )
+                if self.strict_sfu_labels and txt_index is None and json_records is None:
+                    raise FileNotFoundError(
+                        f"Missing SFU-HW-Objects-v1 labels for sequence '{canonical_name}' "
+                        f"(Class {hevc_class}, yuv={yuv_path}, sfu_label_root={self.sfu_label_root})."
+                    )
 
-                frame_bytes = int(w * h * 1.5)
+                frame_bytes = (w * h * 3) // 2
                 num_frames = yuv_path.stat().st_size // max(1, frame_bytes)
                 for start in range(0, num_frames - self.clip_len + 1, self.stride):
                     clips.append(
                         {
                             "type": "sfu_yuv",
-                            "seq_name": yuv_path.stem,
+                            "seq_name": canonical_name,
+                            "orig_stem": yuv_path.stem,
+                            "sfu_class": hevc_class,
+                            "fps": fps,
                             "yuv_path": yuv_path,
                             "width": w,
                             "height": h,
                             "start_frame": start,
+                            "sfu_txt_index": txt_index,
+                            "sfu_json_records": json_records,
+                            "sfu_label_source": label_src,
                         }
                     )
 
@@ -1342,15 +1784,29 @@ class RealVCMVideoDataset(Dataset):
             w, h = meta["width"], meta["height"]
             orig_h, orig_w = h, w
             start_f = meta["start_frame"]
+            txt_index: Optional[Dict[int, Path]] = meta.get("sfu_txt_index")
+            json_records: Optional[Dict[int, List[Tuple[float, float, float, float, int, int]]]] = meta.get(
+                "sfu_json_records"
+            )
+            if json_records is not None or txt_index is not None:
+                has_annotation_source = True
             for offset in range(self.clip_len):
                 f_idx = start_f + offset
                 tensor_img = read_raw_yuv420_frame(meta["yuv_path"], w, h, f_idx)
-                lbl_file = self._resolve_sfu_label_file(meta["yuv_path"], meta["seq_name"], f_idx)
-                if lbl_file is not None:
-                    has_annotation_source = True
-                    recs = parse_yolo_label_with_classes(lbl_file, w, h)
+                if json_records is not None:
+                    recs = json_records.get(f_idx, [])
+                elif txt_index is not None:
+                    lbl_file = txt_index.get(f_idx)
+                    recs = parse_yolo_label_with_classes(lbl_file, w, h) if lbl_file is not None else []
                 else:
-                    recs = []
+                    lbl_file = self._resolve_sfu_label_file(
+                        meta["yuv_path"], meta.get("orig_stem", meta["seq_name"]), f_idx
+                    )
+                    if lbl_file is not None:
+                        has_annotation_source = True
+                        recs = parse_yolo_label_with_classes(lbl_file, w, h)
+                    else:
+                        recs = []
                 ma, md = boxes_to_masks(recs, h, w, context_pad=16)
                 tensor_img, ma, md = self._maybe_eval_resize_frame(tensor_img, ma, md)
                 frames_t.append(tensor_img)
@@ -1389,6 +1845,7 @@ class RealVCMVideoDataset(Dataset):
             "ignore_boxes": ignore_boxes,
             "clip_id": torch.tensor(idx, dtype=torch.long),
             "seq_name": meta["seq_name"],
+            "sfu_class": str(meta.get("sfu_class", "")),
             "frame_ids": frame_ids,
             "orig_size": torch.tensor([orig_h, orig_w], dtype=torch.long),
         }

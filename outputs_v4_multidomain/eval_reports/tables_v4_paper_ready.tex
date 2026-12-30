@@ -38,14 +38,14 @@ T-SCOPE Full (Ours, Max Comp.) & \textbf{-62.22\%} {\scriptsize [-65.7, -58.3]} 
 \hline
 \end{tabular}
 
-% Table IV: Cross-Codec Generalization BD-BR (HEVC x265 LDP/RA, H.264 x264, VP9, SVT-AV1)
-\begin{tabular}{lrrrrrrrrrrrr}
+% Table IV: Cross-Codec Generalization BD-BR (HEVC x265 LDP/RA, H.264 x264, VP9, SVT-AV1, VVC)
+\begin{tabular}{lrrrrrrrrrrrrrr}
 \hline
-Method & KM-x265 MR50 (90c) & KM-x265 YO50 & KM-x264 MR50 (30c) & KM-x264 YO50 & M17-x265 LDP FR50 (51c) & M17-x265 LDP YO50 & M17-x265 RA FR50 (30c) & M17-x265 RA YO50 & M17-VP9 FR50 (25c) & M17-VP9 YO50 & M17-AV1 FR50 (25c) & M17-AV1 YO50 \\
+Method & KM-x265 MR50 (90c) & KM-x265 YO50 & KM-x264 MR50 (30c) & KM-x264 YO50 & M17-x265 LDP FR50 (51c) & M17-x265 LDP YO50 & M17-x265 RA FR50 (30c) & M17-x265 RA YO50 & M17-VP9 FR50 (51c) & M17-VP9 YO50 & M17-AV1 FR50 (51c) & M17-AV1 YO50 & M17-VVC FR50 (25c) & M17-VVC YO50 \\
 \hline
-Direct Standard Anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
-T-SCOPE IWA (Ours, >198 FPS) & -39.29\% & -33.33\% & -35.52\% & -32.84\% & -22.34\% & -24.99\% & -22.80\% & -22.81\% & -19.09\% & -16.22\% & -53.12\% & -3.03\% \\
-T-SCOPE Full (Ours, Max Comp.) & \textbf{-62.22\%} & \textbf{-60.66\%} & \textbf{-51.60\%} & \textbf{-49.58\%} & \textbf{-31.83\%} & \textbf{-34.94\%} & \textbf{-33.15\%} & \textbf{-33.63\%} & \textbf{-46.58\%} & \textbf{-48.28\%} & \textbf{-58.23\%} & \textbf{-27.84\%} \\
+Direct Standard Anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+T-SCOPE IWA (Ours, >198 FPS) & -39.29\% & -33.33\% & -35.52\% & -32.84\% & -22.34\% & -24.99\% & -22.80\% & -22.81\% & -12.98\% & -10.59\% & -12.81\% & -21.81\% & -15.03\% & -1.55\% \\
+T-SCOPE Full (Ours, Max Comp.) & \textbf{-62.22\%} & \textbf{-60.66\%} & \textbf{-51.60\%} & \textbf{-49.58\%} & \textbf{-31.83\%} & \textbf{-34.94\%} & \textbf{-33.15\%} & \textbf{-33.63\%} & \textbf{-28.23\%} & \textbf{-28.70\%} & \textbf{-26.15\%} & \textbf{-33.48\%} & \textbf{-24.93\%} & \textbf{-18.53\%} \\
 \hline
 \end{tabular}
 
@@ -126,6 +126,20 @@ DAVIS-2017 (16c, FG=10.0\%) & Direct libx265 Anchor & 0.087 / 0.042 & 25.10 & 28
 DAVIS-2017 (16c, FG=10.0\%) & Official SCOPE (arXiv '26) & 0.088 / 0.043 & 24.98 & 26.91 & -1.92 & 0.9271 & 0.9062 \\
 DAVIS-2017 (16c, FG=10.0\%) & T-SCOPE IWA (Ours, >198 FPS) & 0.060 / 0.030 & 24.51 & 26.16 & -1.65 & 0.9111 & 0.8728 \\
 DAVIS-2017 (16c, FG=10.0\%) & T-SCOPE Full (Ours, Max Comp.) & 0.058 / 0.030 & 24.96 & 25.78 & -0.83 & 0.9224 & 0.8595 \\
+\hline
+\end{tabular}
+
+% Table IX: Zero-Shot MPEG-VCM SFU-HW-Objects-v1 BD-BR (Unified 640x384, libx265 LDP, GOP=32, 37c)
+\begin{tabular}{lrrrrrrrrr}
+\hline
+Method & Cls A FR50 & Cls B FR50 & Cls C FR50 & Cls D FR50 & Cls E FR50 & Avg(A-E) FR50 & Pooled FR50 (95\% CI) & Avg(A-E) YO50 & Pooled YO50 (95\% CI) \\
+\hline
+Direct libx265 Anchor & +0.00\% & +0.00\% & +0.00\% & +0.00\% & -- & +0.00\% & +0.00\% & +0.00\% & +0.00\% \\
+Official SCOPE (arXiv '26) & -14.08\% & -4.60\% & -12.11\% & -1.75\% & -- & -8.13\% & -5.26\% {\scriptsize [-15.0, +2.8]} & -10.22\% & -12.96\% {\scriptsize [-34.6, +13.0]} \\
+MPEG-VCM Spatial Resampling & -31.82\% & -8.47\% & -11.53\% & \textbf{-14.14\%} & -- & \textbf{-16.49\%} & \textbf{-13.10\%} {\scriptsize [-22.6, -1.9]} & -8.98\% & +1.91\% {\scriptsize [-22.9, +43.9]} \\
+Detector-ROI addroi & -11.32\% & -10.22\% & -11.48\% & -2.90\% & -- & -8.98\% & -8.26\% {\scriptsize [-13.3, -1.7]} & -4.89\% & -4.90\% {\scriptsize [-23.0, +37.7]} \\
+T-SCOPE IWA (Ours, >198 FPS) & \textbf{-32.97\%} & \textbf{-18.88\%} & -12.01\% & +22.63\% & -- & -10.31\% & -3.93\% {\scriptsize [-13.1, +11.2]} & -12.30\% & -19.75\% {\scriptsize [-35.0, +6.6]} \\
+T-SCOPE Full (Ours, Max Comp.) & -28.68\% & -17.79\% & \textbf{-12.28\%} & +3.85\% & -- & -13.72\% & -10.99\% {\scriptsize [-22.8, +7.8]} & \textbf{-18.75\%} & \textbf{-24.39\%} {\scriptsize [-44.2, +5.3]} \\
 \hline
 \end{tabular}
 

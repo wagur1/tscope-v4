@@ -1,0 +1,118 @@
+{
+  "schema_version": 3,
+  "device": "cpu",
+  "gpu_name": "CPU",
+  "cpu_processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "cpu_count": 20,
+  "gop_len": 32,
+  "qp": 32,
+  "resolutions": {
+    "384p": {
+      "height": 384,
+      "width": 640,
+      "clip_source": "real_sample_dir:..\\tscope-v2\\data\\real_mot17_vis\\MOT17-11-FRCNN\\img1 (n_src=4)",
+      "neural_pre_editors": {},
+      "codec_wall_clock": {
+        "anchor_libx265_unedited": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 57.524,
+          "std_encode_decode_ms_per_frame": 3.748,
+          "encode_decode_fps": 17.38,
+          "crf32_total_bpp": 0.04889,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "anchor_libx264_unedited": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 39.845,
+          "std_encode_decode_ms_per_frame": 7.405,
+          "encode_decode_fps": 25.1,
+          "crf32_total_bpp": 0.04972,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_preedit_libx265_no_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 37.421,
+          "std_encode_decode_ms_per_frame": 0.606,
+          "encode_decode_fps": 26.72,
+          "crf32_total_bpp": 0.03982,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_iwa_libx265_static_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 37.714,
+          "std_encode_decode_ms_per_frame": 4.228,
+          "encode_decode_fps": 26.52,
+          "crf32_total_bpp": 0.03519,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 526.0
+        },
+        "tscope_v4_iwa_libx264_static_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 43.9,
+          "std_encode_decode_ms_per_frame": 14.75,
+          "encode_decode_fps": 22.78,
+          "crf32_total_bpp": 0.03849,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 526.0
+        },
+        "tscope_v4_full_libx265_dynamic_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 74.69,
+          "std_encode_decode_ms_per_frame": 3.254,
+          "encode_decode_fps": 13.39,
+          "crf32_total_bpp": 0.03524,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 504.3
+        },
+        "tscope_v4_full_libx264_dynamic_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 68.07,
+          "std_encode_decode_ms_per_frame": 1.899,
+          "encode_decode_fps": 14.69,
+          "crf32_total_bpp": 0.03774,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 504.3
+        },
+        "anchor_libvvenc_unedited": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 73.076,
+          "std_encode_decode_ms_per_frame": 0.837,
+          "encode_decode_fps": 13.68,
+          "crf32_total_bpp": 0.02687,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_full_libvvenc_pixel_only": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 69.928,
+          "std_encode_decode_ms_per_frame": 1.978,
+          "encode_decode_fps": 14.3,
+          "crf32_total_bpp": 0.0239,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # T-SCOPE Multi-Domain / Multi-Task Benchmark Report
 
-Reports aggregated: `14`
+Reports aggregated: `26`
 
 
 ## DAVIS-2017-val (x265_ldp)
@@ -17,6 +17,16 @@ Reports aggregated: `14`
 | `v4_resnet18_wo_ctu` | -23.76% | -22.87% |
 | `v4_resnet18_spatial_only` | -22.97% | -22.12% |
 | `official_miccunifi_scope` | -6.73% | -1.84% |
+
+## mot17_iwa_stride_gop64 (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `v4_resnet18_full` | -33.64% | -31.73% | -38.16% | -36.39% |
+| `v4_resnet18_iwa_k16` | -28.17% | -25.11% | -25.55% | -25.80% |
+| `v4_resnet18_iwa_k32` | -23.55% | -21.19% | -20.81% | -21.09% |
+| `v4_resnet18_iwa_k64` | -14.19% | -12.99% | -11.45% | -13.56% |
 
 ## kitti_mots (x264_ldp)
 
@@ -68,6 +78,14 @@ Reports aggregated: `14`
 | `v4_resnet18_full` | -58.23% | -26.01% | -24.69% | -25.89% | -40.61% | -27.84% | -34.35% |
 | `v4_resnet18_iwa` | -53.12% | -13.22% | -10.15% | -3.05% | -34.91% | -3.03% | -8.50% |
 
+## mot17 (svtav1)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_hota | bdbr_idf1 | bdbr_mota | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `v4_resnet18_full` | -26.15% | -27.37% | -34.21% | +13.04% | -26.69% | -33.48% | -30.23% |
+| `v4_resnet18_iwa` | -12.81% | -14.33% | -19.90% | -22.53% | -6.66% | -21.81% | -17.37% |
+
 ## mot17 (vp9)
 
 | Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_hota | bdbr_idf1 | bdbr_mota | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
@@ -77,6 +95,22 @@ Reports aggregated: `14`
 | `v3_unet_md_full` | -9.60% | -19.86% | -22.89% | -1.82% | -32.17% | -39.89% | -27.26% |
 | `v4_resnet18_full` | -46.58% | -31.52% | -7.09% | -22.31% | -73.92% | -48.28% | -38.16% |
 | `v4_resnet18_iwa` | -19.09% | -9.62% | +6.72% | -21.88% | N/A | -16.22% | -18.78% |
+
+## mot17 (vp9)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_hota | bdbr_idf1 | bdbr_mota | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `v4_resnet18_full` | -28.23% | -26.74% | -30.29% | -19.94% | -29.99% | -28.70% | -28.14% |
+| `v4_resnet18_iwa` | -12.98% | -11.90% | -11.18% | -15.38% | -16.94% | -10.59% | -11.09% |
+
+## mot17 (vvenc)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_hota | bdbr_idf1 | bdbr_mota | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `v4_resnet18_full` | -24.93% | -23.78% | -31.74% | -68.24% | -11.57% | -18.53% | -17.90% |
+| `v4_resnet18_iwa` | -15.03% | -10.72% | -48.98% | -28.61% | -0.09% | -1.55% | -3.30% |
 
 ## mot17 (x265_ldp)
 
@@ -92,6 +126,14 @@ Reports aggregated: `14`
 | `v4_resnet18_wo_ctu` | -31.19% | -27.79% | -27.78% | -39.55% | -45.39% | -30.28% | -24.65% | -27.92% | -33.71% | -28.96% |
 | `v4_resnet18_spatial_only` | -27.66% | -22.93% | -24.03% | -38.61% | -33.33% | -33.68% | -22.37% | -24.32% | -28.80% | -26.32% |
 | `official_miccunifi_scope` | -1.25% | +0.34% | -2.30% | +1.59% | +7.67% | +1.45% | +0.06% | +2.97% | +3.22% | +0.29% |
+
+## mot17 (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_hota | bdbr_idf1 | bdbr_mota | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | +22.43% | +8.99% | -1.55% | +0.60% | +8.36% | +4.29% | +0.94% |
+| `detector_roi_addroi` | -12.37% | -13.99% | -7.98% | +1.89% | -13.87% | -16.38% | -16.01% |
 
 ## mot17 (x265_ra)
 
@@ -153,6 +195,61 @@ Reports aggregated: `14`
 | `1080p` | `v3_unet_md_full` | 81.846 | 12.22 | 1171.1585 |
 | `1080p` | `v4_resnet18_full` | 66.232 | 15.1 | 1050.2662 |
 | `1080p` | `v4_resnet18_iwa` | 5.049 | 198.04 | 34.6277 |
+
+## sfu_hw_classA (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | -31.82% | +40.59% | -20.14% | -81.90% |
+| `detector_roi_addroi` | -11.32% | +55.94% | -14.74% | -61.86% |
+| `v4_resnet18_full` | -28.68% | -11.60% | -41.64% | -27.07% |
+| `v4_resnet18_iwa` | -32.97% | +136.18% | -27.39% | -31.68% |
+| `official_miccunifi_scope` | -14.08% | +88.85% | -19.21% | -28.61% |
+
+## sfu_hw_classB (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | -8.47% | -13.26% | -18.71% | -22.60% |
+| `detector_roi_addroi` | -10.22% | -11.85% | -1.35% | +3.07% |
+| `v4_resnet18_full` | -17.79% | -19.02% | -38.24% | -36.61% |
+| `v4_resnet18_iwa` | -18.88% | -16.53% | -35.18% | -32.04% |
+| `official_miccunifi_scope` | -4.60% | -12.83% | -6.34% | -11.82% |
+
+## sfu_hw_classC (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | -11.53% | -3.00% | -17.35% | -5.41% |
+| `detector_roi_addroi` | -11.48% | -5.97% | -4.22% | +0.72% |
+| `v4_resnet18_full` | -12.28% | -1.06% | -0.54% | +13.66% |
+| `v4_resnet18_iwa` | -12.01% | +11.48% | -1.55% | +17.55% |
+| `official_miccunifi_scope` | -12.11% | -10.30% | -9.72% | -17.36% |
+
+## sfu_hw_classD (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | -14.14% | -10.69% | +20.27% | +18.65% |
+| `detector_roi_addroi` | -2.90% | -5.41% | +0.76% | -1.72% |
+| `v4_resnet18_full` | +3.85% | -4.14% | +5.41% | -3.52% |
+| `v4_resnet18_iwa` | +22.63% | +20.21% | +14.94% | +9.08% |
+| `official_miccunifi_scope` | -1.75% | +0.13% | -5.60% | -7.17% |
+
+## sfu_hw (x265_ldp)
+
+| Method | bdbr_frcnn_ap50 | bdbr_frcnn_ap50_95 | bdbr_yolov8s_ap50 | bdbr_yolov8s_ap50_95 |
+| --- | ---: | ---: | ---: | ---: |
+| `anchor` | +0.00% | +0.00% | +0.00% | +0.00% |
+| `mpeg_vcm_spatial_resampling` | -13.10% | -10.69% | +1.91% | +9.74% |
+| `detector_roi_addroi` | -8.26% | -5.59% | -4.90% | -7.67% |
+| `v4_resnet18_full` | -10.99% | -10.87% | -24.39% | -24.85% |
+| `v4_resnet18_iwa` | -3.93% | +5.89% | -19.75% | -15.76% |
+| `official_miccunifi_scope` | -5.26% | -3.62% | -12.96% | -17.69% |
 
 ## ua_detrac (x265_ldp)
 

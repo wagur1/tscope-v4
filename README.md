@@ -228,11 +228,28 @@ Quantifying semantic bit redistribution across four domains (`16` clips/domain, 
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE IWA`** | 0.060 / 0.030 | 24.51 | 26.16 | -1.65 | 0.9111 | 0.8728 |
 | `DAVIS-2017 (10.0%)` | **`T-SCOPE Full`** | **0.058 / 0.030** | 24.96 | 25.78 | **-0.83** | 0.9224 | 0.8595 |
 
-### 3.9. Table IX — Separated Baseline Comparison (Part 1): `PreprocessingICM` *(Lu et al., IEEE TCSVT Dec. 2024)* vs. `T-SCOPE v4`
+### 3.9. Table IX — Zero-Shot MPEG-VCM `SFU-HW-Objects-v1` (`m59143`, 37 Clips, `640×384`)
+
+Zero-shot evaluation across the official MPEG-VCM `m59143` subset (`14` sequences across HEVC Classes `A–D`, `37` complete `GOP=32` clips resized to unified `640×384`, `libx265 LDP`, `CRF ∈ {27, 32, 37, 42}`, `15` active COCO classes including `10` non-vehicle classes, `10,000`-resample paired clip-block bootstrap 95% CIs). Full JSON: [`eval_sfu_hw_x265_ldp.json`](./outputs_v4_multidomain/eval_reports/eval_sfu_hw_x265_ldp.json) | Dataset tool: [`prepare_sfu_hw_dataset.py`](./scripts/prepare_sfu_hw_dataset.py) | Colab notebook: [`colab_v4_sfu_benchmark.ipynb`](./notebooks/colab_v4_sfu_benchmark.ipynb).
+
+| Method | Cls A FR50 | Cls B FR50 | Cls C FR50 | Cls D FR50 | Avg(A–D) FR50 | Pooled FR50 (95% CI) | Pooled FR95 | Avg(A–D) YO50 | Pooled YO50 (95% CI) | Pooled YO95 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Direct libx265 Anchor` | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| `Official SCOPE` *(arXiv '26)* | -14.08% | -4.60% | -12.11% | -1.75% | -8.13% | -5.26% `[-15.03, +2.83]` | -3.62% | -10.22% | -12.96% `[-34.59, +12.97]` | -17.69% |
+| `MPEG-VCM Spatial Resampling` | -31.82% | -8.47% | -11.53% | **-14.14%** | **-16.49%** | **-13.10%** `[-22.60, -1.93]` | -10.69% | -8.98% | +1.91% `[-22.85, +43.91]` | +9.74% |
+| `Detector-ROI addroi` | -11.32% | -10.22% | -11.48% | -2.90% | -8.98% | -8.26% `[-13.28, -1.70]` | -5.59% | -4.89% | -4.90% `[-23.05, +37.67]` | -7.67% |
+| **`T-SCOPE IWA` *(>198 FPS)*** | **-32.97%** | **-18.88%** | -12.01% | +22.63% | -10.31% | -3.93% `[-13.09, +11.20]` | +5.89% | -12.30% | -19.75% `[-34.99, +6.63]` | -15.76% |
+| **`T-SCOPE Full` *(Max Comp.)*** | -28.68% | -17.79% | **-12.28%** | +3.85% | -13.72% | -10.99% `[-22.84, +7.85]` | **-10.87%** | **-18.75%** | **-24.39%** `[-44.24, +5.31]` | **-24.85%** |
+
+- **Active COCO classes (15):** `person`, `bicycle`, `car`, `bus`, `truck`, plus 10 non-vehicle classes (`boat`, `chair`, `handbag`, `horse`, `hot dog`, `skateboard`, `stop sign`, `teddy bear`, `tie`, `umbrella`). MPEG-VCM `m59143` excludes `PeopleOnStreet` and Class `E`.
+- **High-resolution scaling & cross-detector transfer:** On `Class B (1080p, 12c)`, `T-SCOPE Full` achieves `-38.24% [-56.48, -10.67]` YO50 and `-36.61% [-51.88, -18.30]` YO95 (`T-SCOPE IWA`: `-35.18% [-50.67, -9.27]` YO50); on `Class C (WVGA, 12c)`, `T-SCOPE Full` reaches `-12.28% [-23.31, -1.81]` FR50. Pooled across all 37 clips, `T-SCOPE Full` leads unseen `YOLOv8s` (`-24.39%` YO50, `-24.85%` YO95) and strict Faster R-CNN `AP@[.5:.95]` (`-10.87%` FR95), whereas `MPEG-VCM Spatial Resampling` leads FR50 (`-13.10%`) but degrades on unseen `YOLOv8s` (`+1.91%` YO50, `+9.74%` YO95).
+- **Low-resolution Class D limitation (`416×240` upsampled to `640×384`):** Upscaled small-frame Class `D` leaves little static background for rate reallocation (`IWA`: `+22.63%` FR50, `Full`: `+3.85%` FR50, `Spatial Resampling`: `-14.14%` FR50 but `+20.27%` YO50).
+
+### 3.10. Table X — Separated Baseline Comparison (Part 1): `PreprocessingICM` *(Lu et al., IEEE TCSVT Dec. 2024)* vs. `T-SCOPE v4`
 
 Full report & 7/7 exact anchor-parity artifacts (`max_abs_bpp_diff = 0.000000`): [`outputs_preprocessing_icm_v4/`](./outputs_preprocessing_icm_v4/) | [`docs/SOTA_BASELINES_COMPARISON_V4.md`](./docs/SOTA_BASELINES_COMPARISON_V4.md#part-1--preprocessingicm-lu-et-al-ieee-tcsvt-dec-2024-vs-t-scope-v4).
 
-**Table IX-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`):**
+**Table X-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`):**
 
 | Method | MOT17 FR50 *(51c)* | MOT17 YO50 | MOT17 HOTA | MOT20 FR50 *(30c)* | MOT20 YO50 | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 | VisDrone HOTA | KITTI-val FR50 *(20c)* | KITTI-val YO50 | KITTI-val HOTA |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -243,7 +260,7 @@ Full report & 7/7 exact anchor-parity artifacts (`max_abs_bpp_diff = 0.000000`):
 
 *Diagnostic note (`per_qp` bitrate): Because `PreprocessingICM` lacks foreground/background separation, temporal EMA, and QG `ΔQP`, its unbounded framewise residual acts as a contrast sharpener that **increases actual bitrate by `+10.5%`–`+30.3%`** on `MOT17`/`MOT20` (`CRF 32/37`), whereas **`T-SCOPE Full` cuts actual bitrate by `-17.9%`–`-63.2%`** across all four domains.*
 
-**Table IX-B — Zero-Shot Real-GT Instance Segmentation (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 7/7):**
+**Table X-B — Zero-Shot Real-GT Instance Segmentation (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 7/7):**
 
 | Method | KITTI-MOTS MR50 *(95% CI)* | KITTI-MOTS YO50 | DAVIS MR J&F | DAVIS YO J&F | MOTS20-11 MR50 *(95% CI)* | MOTS20-11 MR50:95 | MOTS20-11 YO50 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -252,11 +269,11 @@ Full report & 7/7 exact anchor-parity artifacts (`max_abs_bpp_diff = 0.000000`):
 | `T-SCOPE IWA` *(Ours, >198 FPS)* | -39.29% `[-43.8, -33.5]` | -33.33% | -13.07% | -11.63% | +3.96% `[-10.8, +15.6]` | -9.38% | -2.38% |
 | **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-62.22%** `[-65.7, -58.3]` | **-60.66%** | **-30.06%** | **-28.27%** | **-19.10%** `[-26.7, -12.8]` | **-21.14%** | **-28.38%** |
 
-### 3.10. Table X — Separated Baseline Comparison (Part 2): `AccMPEG` *(Du et al., MLSys 2022)* vs. `T-SCOPE v4`
+### 3.11. Table XI — Separated Baseline Comparison (Part 2): `AccMPEG` *(Du et al., MLSys 2022)* vs. `T-SCOPE v4`
 
 Full report & 4/4 exact `libx265` anchor-parity artifacts (`max_bpp_diff = 0.0`, plus native `libx264` evaluation): [`outputs_accmpeg_v4/`](./outputs_accmpeg_v4/) | [`docs/SOTA_BASELINES_COMPARISON_V4.md`](./docs/SOTA_BASELINES_COMPARISON_V4.md#part-2--accmpeg-du-et-al-mlsys-2022-vs-t-scope-v4).
 
-**Table X-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 12/12):**
+**Table XI-A — Multi-Domain Detection & ByteTrack MOT (`HEVC/H.265 libx265 LDP, GOP=32`, `T-SCOPE Full` wins 12/12):**
 
 | Method | MOT17 FR50 *(51c)* | MOT17 YO50 | MOT17 HOTA | MOT20 FR50 *(30c)* | MOT20 YO50 | MOT20 HOTA | VisDrone FR50 *(40c)* | VisDrone YO50 | VisDrone HOTA | KITTI-val FR50 *(20c)* | KITTI-val YO50 | KITTI-val HOTA |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -267,7 +284,7 @@ Full report & 4/4 exact `libx265` anchor-parity artifacts (`max_bpp_diff = 0.0`,
 | `T-SCOPE IWA` *(Ours, >198 FPS)* | -22.34% `[-29.3, -18.6]` | -24.99% | -20.89% | -18.71% `[-23.4, -13.8]` | -16.49% | -11.61% | -27.43% | -34.72% | -35.30% | -16.61% | -17.98% | -35.91% |
 | **`T-SCOPE Full` *(Ours, Max Comp.)*** | **-31.83%** `[-36.6, -27.8]` | **-34.94%** | **-31.65%** | **-24.56%** `[-28.9, -17.2]` | **-19.58%** | **-19.97%** | **-42.94%** | **-44.07%** | **-40.95%** | **-52.22%** | **-49.87%** | **-61.74%** |
 
-**Table X-B — `AccMPEG` Native `H.264/AVC (libx264 LDP, GOP=32)` Evaluation:**
+**Table XI-B — `AccMPEG` Native `H.264/AVC (libx264 LDP, GOP=32)` Evaluation:**
 
 | Dataset | Method | FG Area % | Tot BDBR FR50 *(95% CI)* | Tot BDBR YO50 *(95% CI)* | Tot BDBR HOTA |
 | :--- | :--- | ---: | ---: | ---: | ---: |

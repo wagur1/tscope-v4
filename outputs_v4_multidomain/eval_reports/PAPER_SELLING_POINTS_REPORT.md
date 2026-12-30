@@ -38,15 +38,15 @@
 > On aggressive handheld camera motion (MOTS20-11), T-SCOPE IWA still beats Official SCOPE on AP@[.5:.95] (-9.38% vs -1.99% MR; -11.90% vs +1.42% YO-seg), while T-SCOPE Full achieves full MC+GRU gains (-19.10% MR50 / -28.38% YO50).
 
 
-## Table IV: Cross-Codec Generalization BD-BR (HEVC x265 LDP/RA, H.264 x264, VP9, SVT-AV1)
+## Table IV: Cross-Codec Generalization BD-BR (HEVC x265 LDP/RA, H.264 x264, VP9, SVT-AV1, VVC)
 
-| Method | KM-x265 MR50 (90c) | KM-x265 YO50 | KM-x264 MR50 (30c) | KM-x264 YO50 | M17-x265 LDP FR50 (51c) | M17-x265 LDP YO50 | M17-x265 RA FR50 (30c) | M17-x265 RA YO50 | M17-VP9 FR50 (25c) | M17-VP9 YO50 | M17-AV1 FR50 (25c) | M17-AV1 YO50 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Direct Standard Anchor | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
-| T-SCOPE IWA (Ours, >198 FPS) | -39.29% | -33.33% | -35.52% | -32.84% | -22.34% | -24.99% | -22.80% | -22.81% | -19.09% | -16.22% | -53.12% | -3.03% |
-| T-SCOPE Full (Ours, Max Comp.) | **-62.22%** | **-60.66%** | **-51.60%** | **-49.58%** | **-31.83%** | **-34.94%** | **-33.15%** | **-33.63%** | **-46.58%** | **-48.28%** | **-58.23%** | **-27.84%** |
+| Method | KM-x265 MR50 (90c) | KM-x265 YO50 | KM-x264 MR50 (30c) | KM-x264 YO50 | M17-x265 LDP FR50 (51c) | M17-x265 LDP YO50 | M17-x265 RA FR50 (30c) | M17-x265 RA YO50 | M17-VP9 FR50 (51c) | M17-VP9 YO50 | M17-AV1 FR50 (51c) | M17-AV1 YO50 | M17-VVC FR50 (25c) | M17-VVC YO50 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct Standard Anchor | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| T-SCOPE IWA (Ours, >198 FPS) | -39.29% | -33.33% | -35.52% | -32.84% | -22.34% | -24.99% | -22.80% | -22.81% | -12.98% | -10.59% | -12.81% | -21.81% | -15.03% | -1.55% |
+| T-SCOPE Full (Ours, Max Comp.) | **-62.22%** | **-60.66%** | **-51.60%** | **-49.58%** | **-31.83%** | **-34.94%** | **-33.15%** | **-33.63%** | **-28.23%** | **-28.70%** | **-26.15%** | **-33.48%** | **-24.93%** | **-18.53%** |
 
-> T-SCOPE generalizes zero-shot to HEVC Random Access (B=4, 30c), VP9 (25c), and SVT-AV1 (25c) without retraining.
+> T-SCOPE generalizes zero-shot to HEVC Random Access (B=4, 30c), VP9 (51c), and SVT-AV1 (51c) without retraining.
 
 
 ## Table V: Multi-Resolution Latency, Throughput (FPS), and Compute (GMACs/f) on RTX PRO 6000
@@ -124,6 +124,20 @@
 | DAVIS-2017 (16c, FG=10.0%) | T-SCOPE Full (Ours, Max Comp.) | 0.058 / 0.030 | 24.96 | 25.78 | -0.83 | 0.9224 | 0.8595 |
 
 > Quantifies T-SCOPE's machine-first rate allocation: semantic foreground ROIs remain crisp while static/dense background pixels absorb temporal EMA smoothing and positive +ΔQP.
+
+
+## Table IX: Zero-Shot MPEG-VCM SFU-HW-Objects-v1 BD-BR (Unified 640x384, libx265 LDP, GOP=32, 37c)
+
+| Method | Cls A FR50 | Cls B FR50 | Cls C FR50 | Cls D FR50 | Cls E FR50 | Avg(A-E) FR50 | Pooled FR50 (95% CI) | Avg(A-E) YO50 | Pooled YO50 (95% CI) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct libx265 Anchor | +0.00% | +0.00% | +0.00% | +0.00% | -- | +0.00% | +0.00% | +0.00% | +0.00% |
+| Official SCOPE (arXiv '26) | -14.08% | -4.60% | -12.11% | -1.75% | -- | -8.13% | -5.26% `[-15.0, +2.8]` | -10.22% | -12.96% `[-34.6, +13.0]` |
+| MPEG-VCM Spatial Resampling | -31.82% | -8.47% | -11.53% | **-14.14%** | -- | **-16.49%** | **-13.10%** `[-22.6, -1.9]` | -8.98% | +1.91% `[-22.9, +43.9]` |
+| Detector-ROI addroi | -11.32% | -10.22% | -11.48% | -2.90% | -- | -8.98% | -8.26% `[-13.3, -1.7]` | -4.89% | -4.90% `[-23.0, +37.7]` |
+| T-SCOPE IWA (Ours, >198 FPS) | **-32.97%** | **-18.88%** | -12.01% | +22.63% | -- | -10.31% | -3.93% `[-13.1, +11.2]` | -12.30% | -19.75% `[-35.0, +6.6]` |
+| T-SCOPE Full (Ours, Max Comp.) | -28.68% | -17.79% | **-12.28%** | +3.85% | -- | -13.72% | -10.99% `[-22.8, +7.8]` | **-18.75%** | **-24.39%** `[-44.2, +5.3]` |
+
+> Zero-shot evaluation across SFU-HW-Objects-v1 Classes A--E (37 clips at 640x384) showing per-class, unweighted class-averaged (A--E), and pooled dataset-level BD-BR with 10,000-resample paired bootstrap 95% CIs.
 
 
 ## Failure Modes & Machine-First Perceptual Tradeoff Analysis

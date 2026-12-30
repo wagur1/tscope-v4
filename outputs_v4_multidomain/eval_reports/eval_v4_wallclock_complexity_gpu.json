@@ -1,0 +1,627 @@
+{
+  "schema_version": 3,
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "cpu_processor": "x86_64",
+  "cpu_count": 8,
+  "gop_len": 32,
+  "qp": 32,
+  "resolutions": {
+    "384p": {
+      "height": 384,
+      "width": 640,
+      "clip_source": "real_sample_dir:/content/vcm_data/mot17/MOT17/train/MOT17-11-FRCNN/img1 (n_src=32)",
+      "neural_pre_editors": {
+        "cauchy_irls_6dof_motion_estimator_only": {
+          "mean_ms_per_frame": 1.481,
+          "p95_ms_per_frame": 1.487,
+          "fps": 675.19,
+          "peak_vram_mb": 395.1
+        },
+        "v4_resnet18_full": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 123.5607,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 61.717,
+          "p95_ms_per_frame": 62.021,
+          "fps": 16.2,
+          "peak_vram_mb": 1399.64
+        },
+        "v4_resnet18_iwa_k16": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 7.9283,
+          "full_unet_steps": 2,
+          "bypass_inter_steps": 30,
+          "mean_ms_per_frame": 6.931,
+          "p95_ms_per_frame": 7.016,
+          "fps": 144.28,
+          "peak_vram_mb": 1393.02
+        },
+        "v4_resnet18_iwa": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 4.0738,
+          "full_unet_steps": 1,
+          "bypass_inter_steps": 31,
+          "mean_ms_per_frame": 5.2,
+          "p95_ms_per_frame": 5.223,
+          "fps": 192.31,
+          "peak_vram_mb": 1386.83
+        },
+        "v4_resnet18_spatial_only": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 92.8843,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 59.043,
+          "p95_ms_per_frame": 59.328,
+          "fps": 16.94,
+          "peak_vram_mb": 1034.5
+        }
+      },
+      "codec_wall_clock": {
+        "anchor_libx265_unedited": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 48.2,
+          "std_encode_decode_ms_per_frame": 0.97,
+          "encode_decode_fps": 20.75,
+          "crf32_total_bpp": 0.09245,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "anchor_libx264_unedited": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 33.707,
+          "std_encode_decode_ms_per_frame": 0.15,
+          "encode_decode_fps": 29.67,
+          "crf32_total_bpp": 0.0679,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_preedit_libx265_no_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 45.971,
+          "std_encode_decode_ms_per_frame": 0.823,
+          "encode_decode_fps": 21.75,
+          "crf32_total_bpp": 0.06666,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_iwa_libx265_static_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 44.37,
+          "std_encode_decode_ms_per_frame": 0.489,
+          "encode_decode_fps": 22.54,
+          "crf32_total_bpp": 0.05555,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 526.0
+        },
+        "tscope_v4_iwa_libx264_static_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 33.194,
+          "std_encode_decode_ms_per_frame": 0.494,
+          "encode_decode_fps": 30.13,
+          "crf32_total_bpp": 0.04777,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 526.0
+        },
+        "tscope_v4_full_libx265_dynamic_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 52.648,
+          "std_encode_decode_ms_per_frame": 0.352,
+          "encode_decode_fps": 18.99,
+          "crf32_total_bpp": 0.05408,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 596.1
+        },
+        "tscope_v4_full_libx264_dynamic_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 42.588,
+          "std_encode_decode_ms_per_frame": 0.703,
+          "encode_decode_fps": 23.48,
+          "crf32_total_bpp": 0.04652,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 596.1
+        },
+        "anchor_libvvenc_unedited": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 57.467,
+          "std_encode_decode_ms_per_frame": 1.49,
+          "encode_decode_fps": 17.4,
+          "crf32_total_bpp": 0.04296,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_full_libvvenc_pixel_only": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 58.471,
+          "std_encode_decode_ms_per_frame": 3.004,
+          "encode_decode_fps": 17.1,
+          "crf32_total_bpp": 0.0318,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        }
+      }
+    },
+    "480p": {
+      "height": 480,
+      "width": 848,
+      "clip_source": "real_sample_dir:/content/vcm_data/mot17/MOT17/train/MOT17-11-FRCNN/img1 (n_src=32)",
+      "neural_pre_editors": {
+        "cauchy_irls_6dof_motion_estimator_only": {
+          "mean_ms_per_frame": 1.769,
+          "p95_ms_per_frame": 1.919,
+          "fps": 565.25,
+          "peak_vram_mb": 557.52
+        },
+        "v4_resnet18_full": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 204.6474,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 109.597,
+          "p95_ms_per_frame": 110.525,
+          "fps": 9.12,
+          "peak_vram_mb": 2213.75
+        },
+        "v4_resnet18_iwa_k16": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 13.1312,
+          "full_unet_steps": 2,
+          "bypass_inter_steps": 30,
+          "mean_ms_per_frame": 11.864,
+          "p95_ms_per_frame": 11.89,
+          "fps": 84.29,
+          "peak_vram_mb": 2196.03
+        },
+        "v4_resnet18_iwa": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 6.7473,
+          "full_unet_steps": 1,
+          "bypass_inter_steps": 31,
+          "mean_ms_per_frame": 8.693,
+          "p95_ms_per_frame": 8.759,
+          "fps": 115.03,
+          "peak_vram_mb": 2195.32
+        },
+        "v4_resnet18_spatial_only": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 153.8395,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 106.085,
+          "p95_ms_per_frame": 106.695,
+          "fps": 9.43,
+          "peak_vram_mb": 1599.48
+        }
+      },
+      "codec_wall_clock": {
+        "anchor_libx265_unedited": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 71.436,
+          "std_encode_decode_ms_per_frame": 1.631,
+          "encode_decode_fps": 14.0,
+          "crf32_total_bpp": 0.07125,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "anchor_libx264_unedited": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 53.954,
+          "std_encode_decode_ms_per_frame": 0.442,
+          "encode_decode_fps": 18.53,
+          "crf32_total_bpp": 0.05947,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_preedit_libx265_no_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 68.97,
+          "std_encode_decode_ms_per_frame": 1.638,
+          "encode_decode_fps": 14.5,
+          "crf32_total_bpp": 0.0544,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_iwa_libx265_static_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 67.318,
+          "std_encode_decode_ms_per_frame": 0.937,
+          "encode_decode_fps": 14.85,
+          "crf32_total_bpp": 0.04323,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 905.0
+        },
+        "tscope_v4_iwa_libx264_static_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 53.08,
+          "std_encode_decode_ms_per_frame": 0.68,
+          "encode_decode_fps": 18.84,
+          "crf32_total_bpp": 0.04148,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 905.0
+        },
+        "tscope_v4_full_libx265_dynamic_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 86.22,
+          "std_encode_decode_ms_per_frame": 1.197,
+          "encode_decode_fps": 11.6,
+          "crf32_total_bpp": 0.04421,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 1002.1
+        },
+        "tscope_v4_full_libx264_dynamic_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 73.342,
+          "std_encode_decode_ms_per_frame": 1.021,
+          "encode_decode_fps": 13.63,
+          "crf32_total_bpp": 0.04221,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 1002.1
+        },
+        "anchor_libvvenc_unedited": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 87.826,
+          "std_encode_decode_ms_per_frame": 0.022,
+          "encode_decode_fps": 11.39,
+          "crf32_total_bpp": 0.0344,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_full_libvvenc_pixel_only": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 86.445,
+          "std_encode_decode_ms_per_frame": 4.275,
+          "encode_decode_fps": 11.57,
+          "crf32_total_bpp": 0.03016,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        }
+      }
+    },
+    "720p": {
+      "height": 720,
+      "width": 1280,
+      "clip_source": "real_sample_dir:/content/vcm_data/mot17/MOT17/train/MOT17-11-FRCNN/img1 (n_src=32)",
+      "neural_pre_editors": {
+        "cauchy_irls_6dof_motion_estimator_only": {
+          "mean_ms_per_frame": 2.718,
+          "p95_ms_per_frame": 2.81,
+          "fps": 367.86,
+          "peak_vram_mb": 1096.7
+        },
+        "v4_resnet18_full": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 463.3527,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 255.493,
+          "p95_ms_per_frame": 260.582,
+          "fps": 3.91,
+          "peak_vram_mb": 4829.55
+        },
+        "v4_resnet18_iwa_k16": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 29.731,
+          "full_unet_steps": 2,
+          "bypass_inter_steps": 30,
+          "mean_ms_per_frame": 27.578,
+          "p95_ms_per_frame": 27.659,
+          "fps": 36.26,
+          "peak_vram_mb": 4787.36
+        },
+        "v4_resnet18_iwa": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 15.2769,
+          "full_unet_steps": 1,
+          "bypass_inter_steps": 31,
+          "mean_ms_per_frame": 19.772,
+          "p95_ms_per_frame": 19.831,
+          "fps": 50.58,
+          "peak_vram_mb": 4788.24
+        },
+        "v4_resnet18_spatial_only": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 348.316,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 262.063,
+          "p95_ms_per_frame": 264.099,
+          "fps": 3.82,
+          "peak_vram_mb": 3440.07
+        }
+      },
+      "codec_wall_clock": {
+        "anchor_libx265_unedited": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 138.628,
+          "std_encode_decode_ms_per_frame": 0.833,
+          "encode_decode_fps": 7.21,
+          "crf32_total_bpp": 0.05164,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "anchor_libx264_unedited": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 115.133,
+          "std_encode_decode_ms_per_frame": 0.495,
+          "encode_decode_fps": 8.69,
+          "crf32_total_bpp": 0.05059,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_preedit_libx265_no_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 137.26,
+          "std_encode_decode_ms_per_frame": 1.379,
+          "encode_decode_fps": 7.29,
+          "crf32_total_bpp": 0.04278,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_iwa_libx265_static_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 135.036,
+          "std_encode_decode_ms_per_frame": 2.16,
+          "encode_decode_fps": 7.41,
+          "crf32_total_bpp": 0.03636,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 1754.0
+        },
+        "tscope_v4_iwa_libx264_static_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 114.572,
+          "std_encode_decode_ms_per_frame": 1.49,
+          "encode_decode_fps": 8.73,
+          "crf32_total_bpp": 0.03824,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 1754.0
+        },
+        "tscope_v4_full_libx265_dynamic_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 242.662,
+          "std_encode_decode_ms_per_frame": 2.764,
+          "encode_decode_fps": 4.12,
+          "crf32_total_bpp": 0.0358,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 2103.9
+        },
+        "tscope_v4_full_libx264_dynamic_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 222.522,
+          "std_encode_decode_ms_per_frame": 1.897,
+          "encode_decode_fps": 4.49,
+          "crf32_total_bpp": 0.03773,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 2103.9
+        },
+        "anchor_libvvenc_unedited": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 179.904,
+          "std_encode_decode_ms_per_frame": 5.341,
+          "encode_decode_fps": 5.56,
+          "crf32_total_bpp": 0.02848,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_full_libvvenc_pixel_only": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 174.294,
+          "std_encode_decode_ms_per_frame": 0.45,
+          "encode_decode_fps": 5.74,
+          "crf32_total_bpp": 0.02366,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        }
+      }
+    },
+    "1080p": {
+      "height": 1088,
+      "width": 1920,
+      "clip_source": "real_sample_dir:/content/vcm_data/mot17/MOT17/train/MOT17-11-FRCNN/img1 (n_src=32)",
+      "neural_pre_editors": {
+        "cauchy_irls_6dof_motion_estimator_only": {
+          "mean_ms_per_frame": 5.418,
+          "p95_ms_per_frame": 5.44,
+          "fps": 184.57,
+          "peak_vram_mb": 2320.21
+        },
+        "v4_resnet18_full": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 1050.2662,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 611.555,
+          "p95_ms_per_frame": 632.71,
+          "fps": 1.64,
+          "peak_vram_mb": 10788.84
+        },
+        "v4_resnet18_iwa_k16": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 67.3902,
+          "full_unet_steps": 2,
+          "bypass_inter_steps": 30,
+          "mean_ms_per_frame": 63.695,
+          "p95_ms_per_frame": 63.904,
+          "fps": 15.7,
+          "peak_vram_mb": 10693.12
+        },
+        "v4_resnet18_iwa": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 34.6277,
+          "full_unet_steps": 1,
+          "bypass_inter_steps": 31,
+          "mean_ms_per_frame": 44.971,
+          "p95_ms_per_frame": 45.11,
+          "fps": 22.24,
+          "peak_vram_mb": 10696.09
+        },
+        "v4_resnet18_spatial_only": {
+          "params_millions": 7.829,
+          "gmacs_per_frame": 789.5162,
+          "full_unet_steps": 32,
+          "bypass_inter_steps": 0,
+          "mean_ms_per_frame": 620.958,
+          "p95_ms_per_frame": 627.276,
+          "fps": 1.61,
+          "peak_vram_mb": 7634.37
+        }
+      },
+      "codec_wall_clock": {
+        "anchor_libx265_unedited": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 295.838,
+          "std_encode_decode_ms_per_frame": 4.496,
+          "encode_decode_fps": 3.38,
+          "crf32_total_bpp": 0.03889,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "anchor_libx264_unedited": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 260.383,
+          "std_encode_decode_ms_per_frame": 2.924,
+          "encode_decode_fps": 3.84,
+          "crf32_total_bpp": 0.04419,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_preedit_libx265_no_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 293.342,
+          "std_encode_decode_ms_per_frame": 2.997,
+          "encode_decode_fps": 3.41,
+          "crf32_total_bpp": 0.03419,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_iwa_libx265_static_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 287.71,
+          "std_encode_decode_ms_per_frame": 2.845,
+          "encode_decode_fps": 3.48,
+          "crf32_total_bpp": 0.02902,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 3800.0
+        },
+        "tscope_v4_iwa_libx264_static_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 258.487,
+          "std_encode_decode_ms_per_frame": 3.675,
+          "encode_decode_fps": 3.87,
+          "crf32_total_bpp": 0.03422,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 3800.0
+        },
+        "tscope_v4_full_libx265_dynamic_addroi": {
+          "encoder": "libx265",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 833.7,
+          "std_encode_decode_ms_per_frame": 20.549,
+          "encode_decode_fps": 1.2,
+          "crf32_total_bpp": 0.02984,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 4006.5
+        },
+        "tscope_v4_full_libx264_dynamic_addroi": {
+          "encoder": "libx264",
+          "pix_fmt": "yuv420p",
+          "runs": 5,
+          "mean_encode_decode_ms_per_frame": 794.594,
+          "std_encode_decode_ms_per_frame": 33.786,
+          "encode_decode_fps": 1.26,
+          "crf32_total_bpp": 0.03505,
+          "used_filter_script": true,
+          "active_roi_cells_mean": 4006.5
+        },
+        "anchor_libvvenc_unedited": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 396.947,
+          "std_encode_decode_ms_per_frame": 4.457,
+          "encode_decode_fps": 2.52,
+          "crf32_total_bpp": 0.02135,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        },
+        "tscope_v4_full_libvvenc_pixel_only": {
+          "encoder": "libvvenc",
+          "pix_fmt": "yuv420p10le",
+          "runs": 2,
+          "mean_encode_decode_ms_per_frame": 377.112,
+          "std_encode_decode_ms_per_frame": 9.161,
+          "encode_decode_fps": 2.65,
+          "crf32_total_bpp": 0.01878,
+          "used_filter_script": false,
+          "active_roi_cells_mean": 0.0
+        }
+      }
+    }
+  }
+}
